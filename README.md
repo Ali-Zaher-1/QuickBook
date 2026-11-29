@@ -39,3 +39,114 @@ Layered Monolithic Architecture
 
 ## Current Milestone
 Milestone 2 - Beta Development
+
+
+## Prerequisites
+
+- Node.js and npm
+- PostgreSQL
+- Git
+
+## Project Setup
+
+### 1. Clone the repository
+
+Clone the QuickBook repository and open it in VS Code.
+
+### 2. Backend dependencies
+
+From the project root:
+
+```bash
+cd backend
+npm ci
+```
+
+### 3. Database setup
+
+Create a PostgreSQL database named `quickbook`.
+
+From the backend directory, execute:
+
+```bash
+psql -U postgres -h localhost -d quickbook -v ON_ERROR_STOP=1 -f database/schema.sql
+```
+
+Connect to the quickbook database as the administrator.
+
+Create the application database account:
+
+```sql
+CREATE ROLE quickbook_app LOGIN;
+```
+
+Set its password using:
+
+```sql
+\password quickbook_app
+```
+
+Grant the application permissions:
+
+```sql
+GRANT CONNECT ON DATABASE quickbook TO quickbook_app;
+
+GRANT USAGE ON SCHEMA public TO quickbook_app;
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON ALL TABLES IN SCHEMA public TO quickbook_app;
+
+GRANT USAGE, SELECT
+ON ALL SEQUENCES IN SCHEMA public TO quickbook_app;
+```
+
+Copy `.env.example` to `.env` and configure your
+local database credentials.
+
+Never commit the `.env` file.
+
+### 4. Start the backend
+
+```bash
+npm run dev
+```
+
+Backend: http://localhost:3000
+
+### 5. Start the frontend
+
+Open another terminal in the frontend directory:
+
+```bash
+npm ci
+npm run dev
+```
+
+Frontend: http://localhost:5173
+
+### 6. Verify the installation
+
+Open the frontend and confirm that the backend
+connection is successful.
+
+From the backend directory, run:
+
+```bash
+npm test
+npm run typecheck
+npm run test:typecheck
+npm run build
+```
+
+## Branching Strategy
+
+- main: Stable project versions.
+- develop: Team integration.
+- feature/auth-security: Member 1.
+- feature/services-availability: Member 2.
+- feature/booking-management: Member 3.
+- feature/staff-notifications: Member 4.
+
+Each member develops their assigned functionality
+on their feature branch and submits pull requests
+to develop.
