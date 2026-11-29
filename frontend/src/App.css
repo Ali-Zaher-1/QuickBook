@@ -1,0 +1,21 @@
+.app {
+    max-width: 800px;
+    margin: 100px auto;
+    padding: 24px;
+    text-align: center;
+}
+
+.app h1 {
+    font-size: 48px;
+    color: #1e293b;
+    margin-bottom: 12px;
+}
+
+.app p {
+    color: #475569;
+}
+
+.status {
+    margin-top: 32px;
+    font-weight: bold;
+}
