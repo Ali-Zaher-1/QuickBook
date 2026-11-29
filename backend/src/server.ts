@@ -1,7 +1,24 @@
+import "dotenv/config";
 import app from "./app";
+import pool from "./config/database";
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
 
-app.listen(PORT, () => {
-    console.log(`QuickBook API running on port ${PORT}`);
-});
+async function startServer(): Promise<void> {
+    try {
+        await pool.query("SELECT 1");
+
+        console.log("Database connected successfully");
+
+        app.listen(PORT, () => {
+            console.log(`QuickBook API running on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error("Database connection failed:", error);
+
+        await pool.end();
+        process.exit(1);
+    }
+}
+
+void startServer();
