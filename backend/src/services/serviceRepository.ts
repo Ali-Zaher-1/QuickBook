@@ -1,7 +1,10 @@
+
 import type { Pool } from "pg";
 
 import type {
     ServiceRecord,
+    ServiceAvailabilityRecord,
+    AvailabilitySlotRecord,
     ServiceRepositoryContract
 } from "./types";
 
@@ -22,6 +25,55 @@ export class ServiceRepository
             WHERE is_active = TRUE
             ORDER BY id
         `);
+
+        return result.rows;
+    }
+
+    async findServiceById(
+        serviceId: number
+    ): Promise<ServiceAvailabilityRecord | null> {
+        const result =
+            await this.pool.query<ServiceAvailabilityRecord>(`
+                SELECT
+                    id,
+                    is_active
+                FROM services
+                WHERE id = $1
+            `, [serviceId]);
+
+        return result.rows[0] ?? null;
+    }
+
+    async findAvailableSlots(
+        serviceId: number,
+        date: string
+    ): Promise<AvailabilitySlotRecord[]> {
+        const result =
+            await this.pool.query<AvailabilitySlotRecord>(`
+                SELECT
+                    s.id,
+                    s.service_id,
+                    s.start_time,
+                    s.end_time
+                FROM availability_slots s
+                WHERE s.service_id = $1
+                    AND s.start_time >= (
+                        $2::date::timestamp
+                        AT TIME ZONE 'Europe/Berlin'
+                    )
+                    AND s.start_time < (
+                        ($2::date + 1)::timestamp
+                        AT TIME ZONE 'Europe/Berlin'
+                    )
+                    AND s.start_time > CURRENT_TIMESTAMP
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM bookings b
+                        WHERE b.slot_id = s.id
+                            AND b.status <> 'CANCELLED'
+                    )
+                ORDER BY s.start_time, s.id
+            `, [serviceId, date]);
 
         return result.rows;
     }
