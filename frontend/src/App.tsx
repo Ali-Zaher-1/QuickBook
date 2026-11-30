@@ -1,3 +1,4 @@
+import ServicesPage from "./services/ServicesPage";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
@@ -19,9 +20,22 @@ interface AuthPage {
 
 const pagesByRole: Record<UserRole, AuthPage[]> = {
     CUSTOMER: [
-        { id: "home", label: "Customer Home", description: "Customer account overview." },
-        { id: "bookings", label: "My Bookings", description: "Your booking area is protected by your customer role." }
-    ],
+    {
+        id: "home",
+        label: "Customer Home",
+        description: "Customer account overview."
+    },
+    {
+        id: "services",
+        label: "Services",
+        description: "Browse services and available appointments."
+    },
+    {
+        id: "bookings",
+        label: "My Bookings",
+        description: "Your booking area is protected by your customer role."
+    }
+],
     STAFF: [
         { id: "home", label: "Staff Home", description: "Staff account overview." },
         { id: "schedule", label: "My Schedule", description: "Your schedule area is protected by your staff role." }
@@ -212,9 +226,16 @@ function App() {
                         ))}
                     </nav>
                     <article className="protected-page">
-                        <h3>{currentPage.label}</h3>
-                        <p>{currentPage.description}</p>
-                    </article>
+                    {loggedInUser.role === "CUSTOMER" &&
+                    currentPage.id === "services" ? (
+                   <ServicesPage />
+                    ) : (
+            <>
+                <h3>{currentPage.label}</h3>
+                <p>{currentPage.description}</p>
+            </>
+        )}
+                  </article>
                 </section>
             ) : (
                 <form className="login-card" onSubmit={handleLogin}>
