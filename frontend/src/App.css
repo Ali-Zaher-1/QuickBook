@@ -19,3 +19,45 @@
     margin-top: 32px;
     font-weight: bold;
 }
+
+.login-card {
+    max-width: 360px;
+    margin: 32px auto 0;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.login-card h2 {
+    margin: 0 0 8px;
+    text-align: center;
+}
+
+.login-card input,
+.login-card button {
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+.login-card input {
+    border: 1px solid #94a3b8;
+}
+
+.login-card button {
+    border: 0;
+    background: #2563eb;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.login-error {
+    color: #b91c1c;
+    margin: 4px 0;
+}

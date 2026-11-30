@@ -105,6 +105,20 @@ local database credentials.
 
 Never commit the `.env` file.
 
+Seed the demo users from the backend directory:
+
+```bash
+psql -U postgres -h localhost -d quickbook -v ON_ERROR_STOP=1 -f database/seed.sql
+```
+
+Demo credentials:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Customer | customer@quickbook.test | customer123 |
+| Staff | staff@quickbook.test | staff123 |
+| Admin | admin@quickbook.test | admin123 |
+
 ### 4. Start the backend
 
 ```bash
