@@ -58,6 +58,11 @@ app.get("/api/services", (req, res, next) => {
     void serviceController.getServices(req, res, next);
 });
 
+// FR3 - Availability
+app.get("/api/services/:id/slots", (req, res, next) => {
+    void serviceController.getAvailableSlots(req, res, next);
+});
+
 app.use((_req, _res, next) => {
     next(new ApiError(404, "NOT_FOUND", "API endpoint not found"));
 });
