@@ -1,14 +1,21 @@
 .app {
-    max-width: 800px;
-    margin: 100px auto;
+    max-width: 840px;
+    margin: 64px auto;
     padding: 24px;
-    text-align: center;
 }
 
-.app h1 {
-    font-size: 48px;
+.app-header,
+.dashboard-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.app-header h1 {
+    font-size: 42px;
     color: #1e293b;
-    margin-bottom: 12px;
+    margin: 0 0 6px;
 }
 
 .app p {
@@ -16,6 +23,121 @@
 }
 
 .status {
+    font-weight: 700;
+}
+
+.auth-message {
+    margin-top: 48px;
+    text-align: center;
+}
+
+.login-card {
+    max-width: 360px;
+    margin: 48px auto 0;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.login-card h2 {
+    margin: 0 0 8px;
+    text-align: center;
+}
+
+.login-card input,
+.login-card button {
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+.login-card input {
+    border: 1px solid #94a3b8;
+}
+
+.login-card button {
+    border: 0;
+    background: #2563eb;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.login-card button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.login-error {
+    color: #b91c1c;
+    margin: 4px 0;
+}
+
+.dashboard {
     margin-top: 32px;
-    font-weight: bold;
+    padding: 24px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.dashboard-heading h2 {
+    margin: 0;
+    color: #1e293b;
+}
+
+.dashboard-heading p {
+    margin-bottom: 0;
+}
+
+.secondary-button,
+.role-navigation button {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    color: #1e293b;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.role-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.role-navigation button.active {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.protected-page {
+    padding: 20px 4px 4px;
+}
+
+.protected-page h3 {
+    margin-top: 0;
+}
+
+@media (max-width: 560px) {
+    .app {
+        margin: 24px auto;
+    }
+
+    .app-header,
+    .dashboard-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }
