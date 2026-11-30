@@ -105,6 +105,52 @@ local database credentials.
 
 Never commit the `.env` file.
 
+Seed the demo users from the backend directory:
+
+```bash
+psql -U postgres -h localhost -d quickbook -v ON_ERROR_STOP=1 -f database/seed.sql
+```
+
+Demo credentials:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Customer | customer@quickbook.test | customer123 |
+| Staff | staff@quickbook.test | staff123 |
+| Admin | admin@quickbook.test | admin123 |
+
+## Member 1: Authentication API
+
+Set `JWT_SECRET` in `backend/.env` to a private, random value before starting the API.
+Never use the example placeholder in a shared or production environment.
+
+`POST /api/auth/login` accepts:
+
+```json
+{
+  "email": "customer@quickbook.test",
+  "password": "customer123"
+}
+```
+
+On success it returns `200` with a signed, one-hour bearer token and public user details
+(`id`, `name`, `email`, and `role`). Invalid request data returns `400`; invalid credentials
+return `401`. Errors use the same structure:
+
+```json
+{
+  "error": {
+    "code": "INVALID_CREDENTIALS",
+    "message": "Invalid email or password"
+  }
+}
+```
+
+`GET /api/auth/me` demonstrates token-protected access. Send
+`Authorization: Bearer <token>`; missing or invalid tokens return `401`. The exported
+`requireRole("CUSTOMER" | "STAFF" | "ADMIN")` middleware protects role-specific endpoints
+and returns `403` when an authenticated user lacks the required role.
+
 ### 4. Start the backend
 
 ```bash
