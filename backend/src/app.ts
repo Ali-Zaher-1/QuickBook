@@ -5,6 +5,9 @@ import { AuthRepository } from "./auth/authRepository";
 import { AuthService } from "./auth/authService";
 import { requireAuth } from "./auth/authMiddleware";
 import { ApiError, errorHandler } from "./common/apiError";
+import { ServiceRepository } from "./services/serviceRepository";
+import { ServiceService } from "./services/serviceService";
+import { ServiceController } from "./services/serviceController";
 
 const app = express();
 
@@ -44,6 +47,15 @@ app.get("/api/auth/me", requireAuth(jwtSecret ?? ""), (req, res, next) => {
             role: auth.role
         }
     });
+});
+
+// FR2 - Services
+const serviceRepository = new ServiceRepository(pool);
+const serviceService = new ServiceService(serviceRepository);
+const serviceController = new ServiceController(serviceService);
+
+app.get("/api/services", (req, res, next) => {
+    void serviceController.getServices(req, res, next);
 });
 
 app.use((_req, _res, next) => {
