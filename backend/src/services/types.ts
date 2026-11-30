@@ -1,4 +1,8 @@
-export interface ServiceRecord {
+/**
+ * FR2 - Services module.
+ * AI assistance: ChatGPT assisted in drafting the
+ * services module implementation and its tests.
+ */export interface ServiceRecord {
     id: number;
     name: string;
     description: string;
