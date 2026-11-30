@@ -1,18 +1,20 @@
-
 # QuickBook - Service Booking Platform
 
 ## Project Overview
-QuickBook is a web-based appointment booking platform
-for barber shops and salons.
+
+QuickBook is a web-based appointment booking platform for barber shops and salons.
 
 ## Course
-INCS 510 - Software Construction & Testing
+
+INCS 510 - Software Construction & Testing  
 GIU Berlin - Winter 2026
 
 ## Architecture
+
 Layered Monolithic Architecture
 
 ## Technology Stack
+
 - TypeScript
 - Node.js
 - Express
@@ -34,12 +36,13 @@ Layered Monolithic Architecture
 | 4 | Staff Schedule and Notifications | FR5, NFR4 |
 
 ## Project Structure
-- backend: REST API and business logic
-- frontend: Web user interface
+
+- `backend`: REST API and business logic.
+- `frontend`: Web user interface.
 
 ## Current Milestone
-Milestone 2 - Beta Development
 
+Milestone 2 - Beta Development
 
 ## Prerequisites
 
@@ -52,6 +55,12 @@ Milestone 2 - Beta Development
 ### 1. Clone the repository
 
 Clone the QuickBook repository and open it in VS Code.
+
+```bash
+git clone https://github.com/Ali-Zaher-1/QuickBook.git
+cd QuickBook
+git switch develop
+```
 
 ### 2. Backend dependencies
 
@@ -72,7 +81,7 @@ From the backend directory, execute:
 psql -U postgres -h localhost -d quickbook -v ON_ERROR_STOP=1 -f database/schema.sql
 ```
 
-Connect to the quickbook database as the administrator.
+Connect to the `quickbook` database as the administrator.
 
 Create the application database account:
 
@@ -100,15 +109,42 @@ GRANT USAGE, SELECT
 ON ALL SEQUENCES IN SCHEMA public TO quickbook_app;
 ```
 
-Copy `.env.example` to `.env` and configure your
-local database credentials.
+Database creation, schema initialization and application account creation are required only during the initial setup.
 
-Never commit the `.env` file.
+### 4. Environment configuration
 
-Seed the demo users from the backend directory:
+Copy `backend/.env.example` to `backend/.env` and configure your local database credentials.
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=quickbook
+DB_USER=quickbook_app
+DB_PASSWORD=your_database_password
+PORT=3000
+JWT_SECRET=your_private_jwt_secret
+```
+
+Generate a private random JWT secret using:
 
 ```bash
-psql -U postgres -h localhost -d quickbook -v ON_ERROR_STOP=1 -f database/seed.sql
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Replace the JWT secret placeholder with the generated value.
+
+Never commit the `.env` file or share private credentials.
+
+### 5. Development seed data
+
+Both seed scripts are intended for development databases only.
+
+Execute the scripts from the backend directory in the following order.
+
+#### 5.1. Seed demo users
+
+```bash
+psql -U quickbook_app -h localhost -d quickbook -v ON_ERROR_STOP=1 -f database/seed.sql
 ```
 
 Demo credentials:
@@ -119,12 +155,57 @@ Demo credentials:
 | Staff | staff@quickbook.test | staff123 |
 | Admin | admin@quickbook.test | admin123 |
 
-## Member 1: Authentication API
+#### 5.2. Seed services and availability
 
-Set `JWT_SECRET` in `backend/.env` to a private, random value before starting the API.
-Never use the example placeholder in a shared or production environment.
+```bash
+psql -U quickbook_app -h localhost -d quickbook -v ON_ERROR_STOP=1 -f database/seed-services.sql
+```
 
-`POST /api/auth/login` accepts:
+The services seed script requires the demo customer and staff accounts created by `seed.sql`.
+
+The script provides development data for FR2 and FR3:
+
+- Two active services and one inactive service.
+- Eight appointment slots across different services and dates.
+- Four booking records covering PENDING, CONFIRMED, COMPLETED and CANCELLED statuses.
+
+The scripts are designed to prevent duplicate seed records during repeated sequential execution in a controlled development database.
+
+### 6. Start the backend
+
+From the backend directory:
+
+```bash
+npm run dev
+```
+
+Backend: http://localhost:3000
+
+### 7. Start the frontend
+
+Open another terminal from the project root:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Frontend: http://localhost:5173
+
+### 8. Verify the installation
+
+Open the frontend and confirm that the backend connection is successful.
+
+Use the demo accounts to verify authentication and role-based navigation.
+
+## Authentication API - Member 1
+
+### Login
+
+`POST /api/auth/login`
+
+Request body:
 
 ```json
 {
@@ -133,9 +214,15 @@ Never use the example placeholder in a shared or production environment.
 }
 ```
 
-On success it returns `200` with a signed, one-hour bearer token and public user details
-(`id`, `name`, `email`, and `role`). Invalid request data returns `400`; invalid credentials
-return `401`. Errors use the same structure:
+On success, the endpoint returns HTTP `200` with a signed, one-hour bearer token and public user details (`id`, `name`, `email`, and `role`).
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Successful login |
+| 400 | Invalid request data |
+| 401 | Invalid credentials |
+
+Errors use a consistent response structure:
 
 ```json
 {
@@ -146,36 +233,52 @@ return `401`. Errors use the same structure:
 }
 ```
 
-`GET /api/auth/me` demonstrates token-protected access. Send
-`Authorization: Bearer <token>`; missing or invalid tokens return `401`. The exported
-`requireRole("CUSTOMER" | "STAFF" | "ADMIN")` middleware protects role-specific endpoints
-and returns `403` when an authenticated user lacks the required role.
+### Authenticated user
 
-### 4. Start the backend
+`GET /api/auth/me`
 
-```bash
-npm run dev
+Required authorization header:
+
+```text
+Authorization: Bearer <token>
 ```
 
-Backend: http://localhost:3000
+Missing or invalid tokens return HTTP `401`.
 
-### 5. Start the frontend
+The exported `requireRole` middleware protects role-specific endpoints and returns HTTP `403` when an authenticated user lacks the required role.
 
-Open another terminal in the frontend directory:
+Supported roles:
 
-```bash
-npm ci
-npm run dev
-```
+- CUSTOMER
+- STAFF
+- ADMIN
 
-Frontend: http://localhost:5173
+## Services and Availability - Member 2
 
-### 6. Verify the installation
+### Requirements
 
-Open the frontend and confirm that the backend
-connection is successful.
+- FR2: Customers can view available services and their details.
+- FR3: Customers can check available appointment slots for a selected service and date.
+- NFR3: At least 95% of availability requests must complete within one second under 50 concurrent users.
 
-From the backend directory, run:
+### Planned API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/services` | Retrieve active services |
+| GET | `/api/services/:id/slots?date=YYYY-MM-DD` | Retrieve available appointment slots |
+
+### Current Progress
+
+The development seed script has been prepared to support services and availability implementation and testing.
+
+API implementation, automated tests and performance verification are pending.
+
+## Testing
+
+The backend uses Jest and Supertest.
+
+From the backend directory, execute:
 
 ```bash
 npm test
@@ -184,15 +287,36 @@ npm run test:typecheck
 npm run build
 ```
 
+To generate a test coverage report:
+
+```bash
+npm run test:coverage
+```
+
+From the frontend directory, execute:
+
+```bash
+npm run build
+npm run lint
+```
+
 ## Branching Strategy
 
-- main: Stable project versions.
-- develop: Team integration.
-- feature/auth-security: Member 1.
-- feature/services-availability: Member 2.
-- feature/booking-management: Member 3.
-- feature/staff-notifications: Member 4.
+| Branch | Purpose |
+|--------|---------|
+| `main` | Stable project versions |
+| `develop` | Team integration |
+| `feature/auth-security` | Member 1 |
+| `feature/services-availability` | Member 2 |
+| `feature/booking-management` | Member 3 |
+| `feature/staff-notifications` | Member 4 |
 
-Each member develops their assigned functionality
-on their feature branch and submits pull requests
-to develop.
+Each member develops their assigned functionality on their feature branch and submits pull requests to `develop`.
+
+Feature branches should be synchronized with `develop` before integration.
+
+The `main` branch is reserved for stable project versions.
+
+## AI Assistance
+
+ChatGPT assisted in drafting the shared project foundation, development seed script and project documentation. AI-assisted contributions must be reviewed and understood by the responsible team members.
