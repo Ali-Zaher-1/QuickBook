@@ -406,14 +406,25 @@ Result: PASS under the tested local conditions.
 
 Full execution instructions, measurements, test conditions and limitations are documented in the [Availability Performance Testing report](backend/tests/performance/README.md).
 
-The load test should be repeated after final module integration.
+Post-integration performance verification was completed after integrating customer booking management. All four additional runs passed, with 4,000 successful requests, zero failures and 100% of requests completing within one second.
+
+The post-integration overall average response time was approximately 18.58 ms, the worst observed per-run P95 was 62.77 ms, and the maximum response time was 233.11 ms.
+
+Across both testing stages, all 8,000 measured requests satisfied the NFR3 response time threshold.
+
+The complete baseline comparison and limitations are documented in the [Availability Performance Testing report](backend/tests/performance/README.md).
 
 ### Current Progress
 
 The services and availability backend, customer browsing interface, unit tests, HTTP integration tests, real PostgreSQL integration tests and initial performance verification are implemented.
 
-Integration with booking creation and final end-to-end verification remain pending.
+Integration with customer booking creation and cancellation is complete.
 
+The customer journey has been verified through manual browser testing and an automated cross-module HTTP integration test using PostgreSQL.
+
+Availability correctly changes when a customer creates or cancels a booking. Post-integration NFR3 performance verification has also passed.
+
+Staff operations and notification delivery are outside the scope of this customer-side verification.
 
 
 ## Booking Management - Member 3
@@ -490,7 +501,13 @@ From the backend directory:
 npm test
 ```
 
-This command executes unit tests and HTTP integration tests with mocked database access. It does not execute the real PostgreSQL integration tests.
+This command executes unit tests and HTTP integration tests.
+
+When QUICKBOOK_BOOKINGS_TEST_DATABASE_URL is configured, it also executes the booking PostgreSQL integration tests and the automated cross-module customer journey.
+
+Without this environment variable, the PostgreSQL-dependent booking tests are skipped.
+
+The dedicated services and availability PostgreSQL suite is executed separately using `npm run test:db`.
 
 A running PostgreSQL test database is not required for this command.
 
@@ -757,9 +774,78 @@ See the [performance report](backend/tests/performance/README.md) for test condi
 
 ### 8. End-to-End Verification
 
-The customer services and availability interface has been manually verified.
+#### Automated Cross-Module Customer Journey
 
-The complete automated booking journey, including booking persistence and availability changes after booking or cancellation, remains pending final module integration.
+| Property | Value |
+|---|---|
+| Test ID | E2E-CUSTOMER-01 |
+| Requirements | FR1, FR2, FR3, FR4 |
+| User stories | US01, US02, US03 |
+| Test file | backend/tests/integration/bookings.test.ts |
+| Test type | Cross-module HTTP integration |
+| Database | Real PostgreSQL |
+| Result | PASS |
+
+The automated test verifies the following customer journey:
+
+1. Authenticate a customer using valid credentials.
+2. Retrieve available services.
+3. Retrieve available appointment slots.
+4. Create a PENDING booking using the authenticated customer token.
+5. Verify that the reserved appointment is excluded from availability.
+6. Cancel the booking.
+7. Verify that the appointment becomes available again.
+8. Verify the persisted CANCELLED booking in PostgreSQL.
+
+The test reuses the existing booking integration test infrastructure, fixtures and database cleanup mechanism.
+
+No additional dependencies or production code changes were required.
+
+#### Manual Browser Verification
+
+The customer booking journey was also verified manually through the React frontend.
+
+The verification covered customer login, service selection, appointment selection, booking creation, booking persistence, cancellation and restoration of appointment availability.
+
+Booking persistence was verified after reloading the application.
+
+#### Isolated Booking Test Database
+
+The PostgreSQL-dependent booking tests were executed using a dedicated local database named `quickbook_booking_test`.
+
+The existing restricted test account, `quickbook_test_app`, was granted CONNECT and CREATE privileges on this database to allow the booking suite to create and remove its temporary test schema.
+
+The connection string was supplied through the `QUICKBOOK_BOOKINGS_TEST_DATABASE_URL` environment variable.
+
+Database credentials are not committed to the repository.
+
+#### Final Regression Results
+
+| Verification | Result |
+|---|---|
+| Booking integration suite | 27/27 passed |
+| Complete standard suite with booking database enabled | 78/78 passed |
+| Dedicated services PostgreSQL suite | 7/7 passed |
+| Total automated tests | 85/85 passed |
+| Total test suites | 10/10 passed |
+| TypeScript source typecheck | PASS |
+| TypeScript test typecheck | PASS |
+| Backend build | PASS |
+| Post-integration NFR3 | PASS |
+
+The booking integration suite is included in the standard suite and is not counted twice.
+
+The services and availability contribution contains 35 dedicated functional tests and one additional cross-module customer journey test.
+
+#### Verification Scope
+
+The automated journey exercises the REST API, authentication, business logic and real database persistence.
+
+It does not automate browser interactions. Browser verification was performed manually.
+
+The cross-module test was added after the initial implementation as regression and integration evidence, rather than as original test-first development evidence.
+
+Staff workflows and notification delivery are outside the scope of this verification.
 
 
 ## Branching Strategy
