@@ -190,7 +190,8 @@ describe("GET /api/services/:id/slots - FR3", () => {
         "10-12-2026",
         "2026-02-30",
         "2026-13-01",
-        "2026-12-32"
+        "2026-12-32",
+        "0000-01-01"
     ])("FR3-T07: rejects invalid date %s", async (date) => {
         // Act
         const response = await request(app)
