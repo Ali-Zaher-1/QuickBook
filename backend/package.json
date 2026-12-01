@@ -19,7 +19,8 @@
     "typecheck": "tsc --noEmit",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage --runInBand",
-    "test:typecheck": "tsc --project tsconfig.test.json"
+    "test:typecheck": "tsc --project tsconfig.test.json",
+    "test:db": "node -e \"process.env.RUN_DB_TESTS = '1'; require('jest').run(['--runInBand'])\""
   },
   "keywords": [],
   "type": "commonjs",
