@@ -12,6 +12,9 @@ import { createBookingRouter } from "./bookings/bookingController";
 import { publishBookingChanged } from "./bookings/bookingEvents";
 import { BookingRepository } from "./bookings/bookingRepository";
 import { BookingService } from "./bookings/bookingService";
+import { createStaffRouter } from "./staff/staffController";
+import { StaffRepository } from "./staff/staffRepository";
+import { StaffService } from "./staff/staffService";
 
 const app = express();
 
@@ -69,6 +72,9 @@ app.get("/api/services/:id/slots", (req, res, next) => {
 
 const bookingService = new BookingService(new BookingRepository(pool), publishBookingChanged);
 app.use("/api/bookings", createBookingRouter(bookingService, jwtSecret ?? ""));
+
+const staffService = new StaffService(new StaffRepository(pool), publishBookingChanged);
+app.use("/api/staff", createStaffRouter(staffService, jwtSecret ?? ""));
 
 app.use((_req, _res, next) => {
     next(new ApiError(404, "NOT_FOUND", "API endpoint not found"));
