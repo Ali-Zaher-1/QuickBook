@@ -7,6 +7,7 @@ import app from "../../src/app";
 import { bookingEvents } from "../../src/bookings/bookingEvents";
 import type { BookingStatus } from "../../src/bookings/bookingStatus";
 import pool from "../../src/config/database";
+import bcrypt from "bcryptjs";
 
 jest.mock("../../src/config/database", () => {
     const { randomUUID } = jest.requireActual<typeof import("node:crypto")>("node:crypto");
@@ -93,6 +94,10 @@ describePostgres("FR4 and NFR2 against PostgreSQL", () => {
         await pool.query(`CREATE SCHEMA "${testSchema}"`);
         schema = testSchema;
         await pool.query(await readFile(resolve(__dirname, "../../database/schema.sql"), "utf8"));
+
+
+
+
     });
 
     beforeEach(async () => {
@@ -220,4 +225,154 @@ describePostgres("FR4 and NFR2 against PostgreSQL", () => {
             bookingEvents.off("bookingChanged", listener);
         }
     });
+    // E2E-CUSTOMER-01
+// Requirements: FR1, FR2, FR3, FR4
+// User stories: US01, US02, US03
+// AI assistance: ChatGPT assisted in drafting this integration test.
+
+it("E2E-CUSTOMER-01: books and cancels an appointment with correct availability changes", async () => {
+    // Arrange: prepare valid credentials for the existing test customer.
+    const email = "one@quickbook.test";
+    const password = "integration-test-password";
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    await pool.query(
+        "UPDATE users SET password_hash = $1 WHERE id = $2",
+        [passwordHash, customer]
+    );
+
+    // Determine the appointment date using the existing fixture
+    // and the application's Europe/Berlin timezone.
+    const { rows } = await pool.query<{
+        appointment_date: string;
+    }>(
+        `
+        SELECT TO_CHAR(
+            start_time AT TIME ZONE 'Europe/Berlin',
+            'YYYY-MM-DD'
+        ) AS appointment_date
+        FROM availability_slots
+        WHERE id = $1
+        `,
+        [selection.slotId]
+    );
+
+    const date = rows[0].appointment_date;
+
+    // 1. Authenticate through the real login endpoint.
+    const login = await request(app)
+        .post("/api/auth/login")
+        .send({ email, password })
+        .expect(200);
+
+    expect(login.body.user).toMatchObject({
+        id: customer,
+        role: "CUSTOMER"
+    });
+
+    expect(login.body.token).toEqual(expect.any(String));
+
+    const accessToken = login.body.token as string;
+
+    // 2. Browse active services.
+    const services = await request(app)
+        .get("/api/services")
+        .expect(200);
+
+    expect(services.body.services).toEqual(
+        expect.arrayContaining([
+            expect.objectContaining({
+                id: selection.serviceId,
+                name: "Haircut"
+            })
+        ])
+    );
+
+    // 3. Check availability before booking.
+    const availabilityPath =
+        `/api/services/${selection.serviceId}/slots`;
+
+    const beforeBooking = await request(app)
+        .get(availabilityPath)
+        .query({ date })
+        .expect(200);
+
+    expect(beforeBooking.body.slots).toEqual(
+        expect.arrayContaining([
+            expect.objectContaining({
+                id: selection.slotId,
+                serviceId: selection.serviceId
+            })
+        ])
+    );
+
+    // 4. Create the booking using the real access token.
+    const created = await request(app)
+        .post("/api/bookings")
+        .auth(accessToken, { type: "bearer" })
+        .send(selection)
+        .expect(201);
+
+    expect(created.body.booking).toMatchObject({
+        serviceId: selection.serviceId,
+        slotId: selection.slotId,
+        status: "PENDING"
+    });
+
+    const bookingId = created.body.booking.id as number;
+
+    // 5. Verify the reserved slot disappears.
+    const afterBooking = await request(app)
+        .get(availabilityPath)
+        .query({ date })
+        .expect(200);
+
+    expect(afterBooking.body.slots).not.toEqual(
+        expect.arrayContaining([
+            expect.objectContaining({
+                id: selection.slotId
+            })
+        ])
+    );
+
+    // 6. Cancel the booking through the actual API.
+    const cancelled = await request(app)
+        .patch(`/api/bookings/${bookingId}/cancel`)
+        .auth(accessToken, { type: "bearer" })
+        .expect(200);
+
+    expect(cancelled.body.booking).toMatchObject({
+        id: bookingId,
+        status: "CANCELLED"
+    });
+
+    // 7. Verify the future slot becomes available again.
+    const afterCancellation = await request(app)
+        .get(availabilityPath)
+        .query({ date })
+        .expect(200);
+
+    expect(afterCancellation.body.slots).toEqual(
+        beforeBooking.body.slots
+    );
+
+    // 8. Verify the booking remains persisted as CANCELLED.
+    const persisted = await pool.query(
+        `
+        SELECT customer_id, slot_id, status
+        FROM bookings
+        WHERE id = $1
+        `,
+        [bookingId]
+    );
+
+    expect(persisted.rows).toEqual([
+        {
+            customer_id: customer,
+            slot_id: selection.slotId,
+            status: "CANCELLED"
+        }
+    ]);
+});
 });
