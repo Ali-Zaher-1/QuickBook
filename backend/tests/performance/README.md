@@ -145,3 +145,88 @@ The test should be repeated after final module integration.
 ## 12. AI Assistance
 
 ChatGPT assisted in drafting the performance test implementation and organizing the performance documentation. All reported measurements were obtained from actual local test execution.
+
+## 13. Post-Integration Performance Verification
+
+### Objective
+
+Repeat NFR3-T01 after integrating the customer booking management module to verify that the availability endpoint continues to satisfy NFR3.
+
+### Test Conditions
+
+- Execution date: December 1, 2026.
+- Node.js version: v26.13.1.
+- PostgreSQL version: 19.0.
+- Services: Beard Trim and Haircut.
+- Appointment date: 2026-12-10.
+- Concurrent simulated users: 50.
+- Requests per user: 20.
+- Number of measured runs: 4.
+- Total measured requests: 4,000.
+- Response time threshold: 1,000 ms.
+- Required percentage within threshold: 95%.
+- Additional error criterion: Zero failed requests.
+
+The existing performance test script was reused without modification.
+
+### Preflight Verification
+
+The initial preflight attempts identified that the Beard Trim appointment was reserved by a PENDING booking. The availability API correctly returned an empty slots array.
+
+The development test booking was cancelled through the customer booking interface, restoring the appointment's availability.
+
+The unsuccessful preflight attempts were excluded from the measured performance results because the concurrent workload had not started.
+
+### Actual Results
+
+| Metric | Run 1 | Run 2 | Run 3 | Run 4 |
+|---|---:|---:|---:|---:|
+| Total requests | 1000 | 1000 | 1000 | 1000 |
+| Successful requests | 1000 | 1000 | 1000 | 1000 |
+| Failed requests | 0 | 0 | 0 | 0 |
+| Minimum (ms) | 1.10 | 8.03 | 6.85 | 7.20 |
+| Average (ms) | 25.40 | 16.81 | 17.51 | 14.59 |
+| Median (ms) | 20.33 | 14.55 | 14.19 | 13.31 |
+| P95 (ms) | 62.77 | 35.40 | 41.17 | 32.26 |
+| Maximum (ms) | 233.11 | 43.16 | 57.60 | 40.19 |
+| Requests within 1000 ms | 1000 | 1000 | 1000 | 1000 |
+| Within target (%) | 100 | 100 | 100 | 100 |
+| Total duration (s) | 0.52 | 0.35 | 0.36 | 0.30 |
+| Requests per second | 1910.65 | 2880.45 | 2763.69 | 3314.53 |
+| Result | PASS | PASS | PASS | PASS |
+
+### Baseline Comparison
+
+| Metric | Before Integration | After Integration |
+|---|---:|---:|
+| Measured requests | 4000 | 4000 |
+| Failed requests | 0 | 0 |
+| Requests within target | 100% | 100% |
+| Overall average (ms) | 20.11 | 18.58 |
+| Worst per-run P95 (ms) | 56.93 | 62.77 |
+| Maximum (ms) | 216.38 | 233.11 |
+| NFR3 result | PASS | PASS |
+
+The worst per-run P95 is the highest P95 observed across the four runs, not a combined percentile.
+
+### Conclusion
+
+**Post-integration NFR3-T01: PASS**
+
+All 4,000 post-integration availability requests completed successfully within one second under a workload of 50 concurrent simulated users.
+
+Across the baseline and post-integration measurements, all 8,000 measured requests satisfied the response time threshold with zero failed requests.
+
+No additional performance optimization is required based on the observed results.
+
+### Limitations
+
+The measurements were obtained locally using a small development dataset and a closed-loop simulated workload.
+
+The test measures availability requests rather than simultaneous booking writes, staff operations or notification delivery.
+
+The observed differences between baseline and post-integration measurements do not establish a causal performance improvement.
+
+The results do not establish production-scale performance. Performance should be reassessed after any further integration that could affect the availability endpoint.
+
+All reported measurements were obtained from actual local execution. ChatGPT assisted in organizing the results and documentation.
