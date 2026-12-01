@@ -509,7 +509,7 @@ Without this environment variable, the PostgreSQL-dependent booking tests are sk
 
 The dedicated services and availability PostgreSQL suite is executed separately using `npm run test:db`.
 
-A running PostgreSQL test database is not required for this command.
+A running PostgreSQL test database is required when QUICKBOOK_BOOKINGS_TEST_DATABASE_URL is configured. Without this environment variable, the PostgreSQL-dependent booking tests are skipped.
 
 ### 2. Type Checking and Build Verification
 

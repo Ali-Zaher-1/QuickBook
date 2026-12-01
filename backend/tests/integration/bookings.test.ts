@@ -93,8 +93,6 @@ describePostgres("FR4 and NFR2 against PostgreSQL", () => {
         }
         await pool.query(`CREATE SCHEMA "${testSchema}"`);
         schema = testSchema;
-        await pool.query(await readFile(resolve(__dirname, "../../database/schema.sql"), "utf8"));
-
 
 
 
