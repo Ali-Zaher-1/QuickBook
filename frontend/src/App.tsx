@@ -1,5 +1,6 @@
 import ServicesPage from "./services/ServicesPage";
 import MyBookingsPage from "./bookings/MyBookingsPage";
+import StaffDashboard from "./staff/StaffDashboard";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
@@ -243,6 +244,8 @@ function App() {
                             <ServicesPage onBookingCreated={handleBookingCreated} />
                         ) : loggedInUser.role === "CUSTOMER" && currentPage.id === "bookings" ? (
                             <MyBookingsPage confirmedBookingId={confirmedBookingId} />
+                        ) : loggedInUser.role === "STAFF" && currentPage.id === "schedule" ? (
+                            <StaffDashboard />
                         ) : (
                             <>
                                 <h3>{currentPage.label}</h3>
