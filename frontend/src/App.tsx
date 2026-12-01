@@ -1,4 +1,5 @@
 import ServicesPage from "./services/ServicesPage";
+import MyBookingsPage from "./bookings/MyBookingsPage";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
@@ -79,6 +80,7 @@ function App() {
     const [authState, setAuthState] = useState<"checking" | "signed-out" | "signed-in">("checking");
     const [loggedInUser, setLoggedInUser] = useState<AuthUser | null>(null);
     const [activePage, setActivePage] = useState("home");
+    const [confirmedBookingId, setConfirmedBookingId] = useState<number | null>(null);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loginError, setLoginError] = useState("");
@@ -182,8 +184,14 @@ function App() {
         localStorage.removeItem("quickbook_token");
         setLoggedInUser(null);
         setActivePage("home");
+        setConfirmedBookingId(null);
         setLoginError("");
         setAuthState("signed-out");
+    }
+
+    function handleBookingCreated(id: number) {
+        setConfirmedBookingId(id);
+        setActivePage("bookings");
     }
 
     const rolePages = loggedInUser ? pagesByRole[loggedInUser.role] : [];
@@ -219,23 +227,29 @@ function App() {
                                 key={page.id}
                                 aria-current={currentPage.id === page.id ? "page" : undefined}
                                 className={currentPage.id === page.id ? "active" : ""}
-                                onClick={() => setActivePage(page.id)}
+                                onClick={() => {
+                                    if (page.id !== currentPage.id) {
+                                        setConfirmedBookingId(null);
+                                        setActivePage(page.id);
+                                    }
+                                }}
                             >
                                 {page.label}
                             </button>
                         ))}
                     </nav>
                     <article className="protected-page">
-                    {loggedInUser.role === "CUSTOMER" &&
-                    currentPage.id === "services" ? (
-                   <ServicesPage />
-                    ) : (
-            <>
-                <h3>{currentPage.label}</h3>
-                <p>{currentPage.description}</p>
-            </>
-        )}
-                  </article>
+                        {loggedInUser.role === "CUSTOMER" && currentPage.id === "services" ? (
+                            <ServicesPage onBookingCreated={handleBookingCreated} />
+                        ) : loggedInUser.role === "CUSTOMER" && currentPage.id === "bookings" ? (
+                            <MyBookingsPage confirmedBookingId={confirmedBookingId} />
+                        ) : (
+                            <>
+                                <h3>{currentPage.label}</h3>
+                                <p>{currentPage.description}</p>
+                            </>
+                        )}
+                    </article>
                 </section>
             ) : (
                 <form className="login-card" onSubmit={handleLogin}>

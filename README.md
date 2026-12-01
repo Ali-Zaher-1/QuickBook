@@ -274,6 +274,68 @@ The development seed script has been prepared to support services and availabili
 
 API implementation, automated tests and performance verification are pending.
 
+## Booking Management - Member 3
+
+FR4 lets customers reserve a slot, view their own appointments and cancel an eligible booking.
+NFR2 uses the existing PostgreSQL `unique_reserved_slot` partial unique index. Creation checks slot
+eligibility and reserves it in one statement. Cancellation locks the booking while checking ownership
+and status, then releases the slot by marking the record `CANCELLED`.
+
+### Booking API
+
+All three endpoints require a customer bearer token in the `Authorization` header. The API derives
+the customer ID from that token. IDs are positive PostgreSQL integers.
+
+| Method and path | Request | Success |
+|---|---|---|
+| `POST /api/bookings` | JSON body with `serviceId` and `slotId` | `201` with `{ booking }`. The status starts at `PENDING`. |
+| `GET /api/bookings/me` | No body | `200` with `{ bookings }`, newest first. An empty list is valid. |
+| `PATCH /api/bookings/:id/cancel` | Booking ID in the path | `200` with `{ booking }` and status `CANCELLED`. |
+
+Example creation body
+
+```json
+{ "serviceId": 1, "slotId": 5 }
+```
+
+Each booking contains `id`, `serviceId`, `slotId`, `serviceName`, `startTime`, `endTime`, `status`
+and `createdAt`. Times use ISO 8601 UTC strings. The customer interface displays them in Europe/Berlin.
+
+| Status | Error code | When it occurs |
+|---|---|---|
+| `400` | `INVALID_REQUEST` | Invalid body or booking ID |
+| `401` | `UNAUTHENTICATED` or `INVALID_TOKEN` | Missing, invalid or expired bearer token |
+| `403` | `FORBIDDEN` | Customer role required or another customer owns the booking |
+| `404` | `BOOKING_NOT_FOUND` | Booking ID does not exist when cancelling |
+| `409` | `SLOT_UNAVAILABLE` | Slot is reserved, missing, past or belongs to a different or inactive service |
+| `409` | `INVALID_BOOKING_STATUS` | Booking is already cancelled or completed |
+
+### Status changes and notification integration
+
+The shared `canTransitionBooking` rule permits `PENDING → CONFIRMED → COMPLETED` and cancellation
+from `PENDING` or `CONFIRMED`. `COMPLETED` and `CANCELLED` are terminal. Staff can reuse this rule in
+their status workflow.
+
+After a successful database change, the booking service schedules an in-process `bookingChanged`
+event carrying `{ customerId, booking }`. Member 4's worker can subscribe with
+`bookingEvents.on("bookingChanged", handler)` from `backend/src/bookings/bookingEvents.ts` and apply
+the email feature flag at delivery. The event is held in memory and has no delivery retry.
+
+### Running the booking tests
+
+Use the standard Jest command from `backend`. To include the PostgreSQL tests, set
+`QUICKBOOK_BOOKINGS_TEST_DATABASE_URL` to a disposable database before running it. The database role
+needs permission to create a schema. The suite creates and drops its own isolated schema using
+`database/schema.sql`.
+
+```bash
+QUICKBOOK_BOOKINGS_TEST_DATABASE_URL=postgresql://localhost/quickbook_test npm test
+```
+
+In PowerShell, set the connection string with
+`$env:QUICKBOOK_BOOKINGS_TEST_DATABASE_URL = 'postgresql://localhost/quickbook_test'` before
+running `npm test`.
+
 ## Testing
 
 The backend uses Jest and Supertest.
@@ -320,3 +382,5 @@ The `main` branch is reserved for stable project versions.
 ## AI Assistance
 
 ChatGPT assisted in drafting the shared project foundation, development seed script and project documentation. AI-assisted contributions must be reviewed and understood by the responsible team members.
+
+ChatGPT assisted with Member 3's booking API, PostgreSQL queries, customer interface, tests and API documentation.
