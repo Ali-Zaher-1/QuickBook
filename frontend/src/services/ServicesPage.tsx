@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BookingRequestError, createBooking } from "../bookings/bookingsApi";
 import { getServices, getAvailableSlots } from "./servicesApi";
 import type { Service, AvailabilitySlot } from "./types";
 import "./ServicesPage.css";
@@ -13,7 +14,7 @@ function formatTime(value: string): string {
     }).format(new Date(value));
 }
 
-export default function ServicesPage() {
+export default function ServicesPage({ onBookingCreated }: { onBookingCreated: (id: number) => void }) {
     const [services, setServices] = useState<Service[]>([]);
     const [selectedService, setSelectedService] =
         useState<Service | null>(null);
@@ -28,6 +29,10 @@ export default function ServicesPage() {
 
     const [servicesError, setServicesError] = useState("");
     const [slotsError, setSlotsError] = useState("");
+    const [bookingError, setBookingError] = useState("");
+    const [submittingBooking, setSubmittingBooking] = useState(false);
+    const [availabilityVersion, setAvailabilityVersion] = useState(0);
+    const bookingRequest = useRef<AbortController | null>(null);
 
     const serviceId = selectedService?.id;
 
@@ -97,7 +102,42 @@ export default function ServicesPage() {
         void loadSlots(serviceId, date);
 
         return () => controller.abort();
-    }, [serviceId, date]);
+    }, [serviceId, date, availabilityVersion]);
+
+    useEffect(() => () => bookingRequest.current?.abort(), []);
+
+    async function handleBook() {
+        if (serviceId === undefined || !selectedSlot || bookingRequest.current) {
+            return;
+        }
+        const controller = new AbortController();
+        bookingRequest.current = controller;
+        setBookingError("");
+        setSubmittingBooking(true);
+        try {
+            const booking = await createBooking(serviceId, selectedSlot.id, controller.signal);
+            if (!controller.signal.aborted) {
+                onBookingCreated(booking.id);
+            }
+        } catch (error) {
+            if (controller.signal.aborted) {
+                return;
+            }
+            setBookingError(error instanceof Error ? error.message : "Unable to book this appointment");
+            if (error instanceof BookingRequestError && error.code === "SLOT_UNAVAILABLE") {
+                setSelectedSlot(null);
+                setSlots([]);
+                setSlotsError("");
+                setLoadingSlots(true);
+                setAvailabilityVersion((version) => version + 1);
+            }
+        } finally {
+            bookingRequest.current = null;
+            if (!controller.signal.aborted) {
+                setSubmittingBooking(false);
+            }
+        }
+    }
 
     function handleServiceSelection(service: Service) {
         if (service.id === serviceId) {
@@ -105,6 +145,7 @@ export default function ServicesPage() {
         }
 
         setSelectedService(service);
+        setBookingError("");
         setSelectedSlot(null);
         setSlots([]);
         setSlotsError("");
@@ -113,6 +154,7 @@ export default function ServicesPage() {
 
     function handleDateChange(value: string) {
         setDate(value);
+        setBookingError("");
         setSelectedSlot(null);
         setSlots([]);
         setSlotsError("");
@@ -146,6 +188,7 @@ export default function ServicesPage() {
                     <button
                         key={service.id}
                         type="button"
+                        disabled={submittingBooking}
                         className={
                             serviceId === service.id
                                 ? "service-card selected"
@@ -177,6 +220,7 @@ export default function ServicesPage() {
                     <input
                         id="appointment-date"
                         type="date"
+                        disabled={submittingBooking}
                         value={date}
                         onChange={(event) =>
                             handleDateChange(event.target.value)
@@ -216,6 +260,7 @@ export default function ServicesPage() {
                                     <button
                                         key={slot.id}
                                         type="button"
+                                        disabled={submittingBooking}
                                         className={
                                             selectedSlot?.id === slot.id
                                                 ? "slot-button selected"
@@ -224,9 +269,10 @@ export default function ServicesPage() {
                                         aria-pressed={
                                             selectedSlot?.id === slot.id
                                         }
-                                        onClick={() =>
-                                            setSelectedSlot(slot)
-                                        }
+                                        onClick={() => {
+                                            setBookingError("");
+                                            setSelectedSlot(slot);
+                                        }}
                                     >
                                         {formatTime(slot.startTime)}
                                         {" – "}
@@ -238,6 +284,8 @@ export default function ServicesPage() {
                     )}
                 </div>
             )}
+
+            {bookingError && <p className="services-error" role="alert">{bookingError}</p>}
 
             {selectedService && selectedSlot && (
                 <div className="appointment-summary">
@@ -252,6 +300,14 @@ export default function ServicesPage() {
                     <strong>
                         €{selectedService.price.toFixed(2)}
                     </strong>
+                    <button
+                        className="secondary-button book-appointment"
+                        type="button"
+                        disabled={submittingBooking}
+                        onClick={() => void handleBook()}
+                    >
+                        {submittingBooking ? "Booking…" : "Book appointment"}
+                    </button>
                 </div>
             )}
         </section>

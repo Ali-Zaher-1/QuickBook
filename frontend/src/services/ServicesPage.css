@@ -85,3 +85,7 @@
 .services-page .services-error {
     color: #b91c1c;
 }
+.book-appointment {
+    display: block;
+    margin-top: 12px;
+}
