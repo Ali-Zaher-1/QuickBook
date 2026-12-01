@@ -11,5 +11,10 @@ export const availabilityRequestSchema = z.object({
                 .max(2147483647)
         ),
 
-    date: z.iso.date()
+    date: z.iso.date().refine(
+    (date) => !date.startsWith("0000"),
+    {
+        message: "Year must be between 0001 and 9999"
+    }
+)
 });
