@@ -478,6 +478,17 @@ In PowerShell, set the connection string with
 `$env:QUICKBOOK_BOOKINGS_TEST_DATABASE_URL = 'postgresql://localhost/quickbook_test'` before
 running `npm test`.
 
+## Staff Schedule and Notifications - Member 4
+
+FR5 staff availability and assigned-booking management, the staff dashboard, and the
+asynchronous booking email worker are implemented on `feature/staff-notifications`.
+See [Member 4's API, configuration and verification guide](docs/staff-notifications.md)
+for contracts, ownership and status rules, SMTP setup, test commands and delivery limitations.
+
+The implementation reuses Member 1's authentication and error middleware, Member 2's
+existing availability tables and services API, and Member 3's booking status rules and
+`bookingChanged` event. It does not change the shared database schema or those modules.
+
 ## Testing
 
 The backend uses Jest and Supertest for automated testing.
