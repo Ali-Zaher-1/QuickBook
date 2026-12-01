@@ -53,6 +53,10 @@ Assigned bookings contain the existing booking fields (`id`, `serviceId`, `slotI
 - Staff may make only `PENDING -> CONFIRMED -> COMPLETED` changes. Shared
   `canTransitionBooking` rules determine allowed source statuses. Cancelled and completed
   bookings are terminal; staff cancellation is not part of this API.
+- Completion uses the agreed status-only rule: an assigned staff member may complete a
+  `CONFIRMED` booking before its scheduled start or end time. There is no clock-based
+  restriction in this milestone. This behavior was explicitly confirmed during PR #16's
+  review; the PostgreSQL test covers completion of a future appointment.
 - Status updates lock the booking row inside a transaction, coordinating with customer
   cancellation and competing staff updates. Only the assigned staff member may update it.
 - Successful status changes publish the existing booking event after commit. Rejected
@@ -199,7 +203,7 @@ Tests were added alongside implementation; this contribution does not claim a re
 test-first RED/GREEN sequence. Unit and mocked HTTP tests complement real database and
 browser checks.
 
-Executed on December 1, 2026, using a disposable local PostgreSQL 17 instance:
+Initial implementation checkpoint on December 1, 2026, using a disposable local PostgreSQL 17 instance:
 
 | Check | Result |
 |---|---|
@@ -210,10 +214,61 @@ Executed on December 1, 2026, using a disposable local PostgreSQL 17 instance:
 | Browser staff workflows and responsive layout | PASS, no console errors or horizontal overflow at 390px |
 | Integrated Nodemailer SMTP smoke check | Four messages accepted by a loopback sink, one per status; OFF suppression passed |
 
-The seven pre-existing services-only database tests were not run in this environment;
-their existing HTTP and unit tests passed as part of the standard suite. Browser checks
+The initial checkpoint did not run the seven services-only database tests; the review
+revalidation below includes them. At that initial checkpoint, browser checks
 used the application's demo accounts and an isolated seeded schema. No external email
 was sent, and no existing user database was modified.
+
+### PR #16 review revalidation
+
+Synchronized `feature/staff-notifications` with `develop` at
+`cdbabfdce23aec55b50b4079c046126a9e50fa63`, preserving all five upstream commits,
+including the customer booking/availability journey test. The merge required no manual
+conflict resolution. No production behavior or shared schema was changed during this review.
+
+| Requested check | Result |
+|---|---|
+| Complete standard suite, with `QUICKBOOK_BOOKINGS_TEST_DATABASE_URL` set | 144/144 tests passed across 11 suites; no skips |
+| Services PostgreSQL integration suite | 7/7 tests passed |
+| Staff PostgreSQL integration suite | 16/16 tests passed |
+| Backend `npm run typecheck` | PASS |
+| Backend `npm run test:typecheck` | PASS |
+| Backend `npm run build` | PASS |
+| Frontend `npm run build` | PASS |
+| Frontend `npm run lint` | PASS, no warnings |
+| Total automated tests | 167 passed, zero failures or skips |
+
+Database tests used a fresh, loopback-only PostgreSQL 17.12 instance with three separate
+databases: `quickbook_bookings_test`, `quickbook_test` (services), and `quickbook_staff_test`.
+The services suite used its required `quickbook_test_app` account and original schema;
+bookings and staff used generated schemas in their own databases. Cleanup verification
+found zero remaining service fixture rows and zero generated booking/staff schemas.
+Temporary `.env.test` settings remained untracked and were restored after verification.
+
+The completion policy was explicitly confirmed during review: keep the current
+status-only rule. Assigned staff may complete a `CONFIRMED` booking before its scheduled
+time. The existing PostgreSQL transition test now names and asserts this future-booking
+case. No new time restriction, feature or refactoring was introduced.
+
+Commands run after setting the isolated database connection strings and dedicated
+services `.env.test` configuration:
+
+```powershell
+# backend - RUN_DB_TESTS is unset for the complete standard suite
+npm run typecheck
+npm run test:typecheck
+npm run build
+npm test
+
+# backend - separate services and staff PostgreSQL suites
+$env:RUN_DB_TESTS = '1'
+node node_modules/jest/bin/jest.js --runInBand --runTestsByPath tests/integration/services.database.test.ts tests/integration/staff.database.test.ts
+Remove-Item Env:RUN_DB_TESTS
+
+# frontend
+npm run build
+npm run lint
+```
 
 ## Architecture and integration
 

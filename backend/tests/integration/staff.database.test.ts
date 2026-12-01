@@ -97,8 +97,9 @@ describeDatabase("FR5 staff operations against isolated PostgreSQL", () => {
         await expect(service.updateStatus(3, id, "CONFIRMED")).rejects.toMatchObject({ statusCode: 403 });
         expect(publish).not.toHaveBeenCalled();
     });
-    it("confirms and completes a booking, publishing each committed change", async () => {
+    it("allows completion before the scheduled time under the agreed status-only rule", async () => {
         const { id } = await seedBooking();
+        expect(Date.parse(input.startTime)).toBeGreaterThan(Date.now());
         await expect(service.updateStatus(2, id, "COMPLETED")).rejects.toMatchObject({ statusCode: 409 });
         expect((await service.updateStatus(2, id, "CONFIRMED")).status).toBe("CONFIRMED");
         expect((await service.updateStatus(2, id, "COMPLETED")).status).toBe("COMPLETED");
