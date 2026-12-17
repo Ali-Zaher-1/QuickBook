@@ -5,6 +5,10 @@
  * Test-first development for
  * GET /api/services/:id/slots?date=...
  *
+ * M3 additions:
+ * - Boundary Value Analysis (BVA)
+ * - Leap year validation
+ *
  * AI assistance: ChatGPT assisted in drafting these tests.
  */
 
@@ -122,6 +126,7 @@ describe("GET /api/services/:id/slots - FR3", () => {
 
         // Assert
         expect(response.status).toBe(200);
+
         expect(response.body).toEqual({
             slots: []
         });
@@ -166,6 +171,9 @@ describe("GET /api/services/:id/slots - FR3", () => {
             .toBe("SERVICE_NOT_FOUND");
     });
 
+    // Equivalence Partitioning and Boundary Value Analysis
+    // Traceability: US01, FR3, NFR5
+
     it.each([
         "abc",
         "0",
@@ -186,12 +194,16 @@ describe("GET /api/services/:id/slots - FR3", () => {
         expect(mockQuery).not.toHaveBeenCalled();
     });
 
+    // Invalid calendar dates and leap year validation
+    // Traceability: US01, FR3, NFR5
+
     it.each([
         "10-12-2026",
         "2026-02-30",
         "2026-13-01",
         "2026-12-32",
-        "0000-01-01"
+        "0000-01-01",
+        "2027-02-29"
     ])("FR3-T07: rejects invalid date %s", async (date) => {
         // Act
         const response = await request(app)
@@ -253,6 +265,9 @@ describe("GET /api/services/:id/slots - FR3", () => {
         }
     });
 
+    // Boundary Value Analysis - Service ID
+    // Traceability: US01, FR3, NFR5
+
     it.each([
         "1",
         "2147483647"
@@ -277,8 +292,44 @@ describe("GET /api/services/:id/slots - FR3", () => {
 
         // Assert
         expect(response.status).toBe(200);
+
         expect(response.body).toEqual({
             slots: []
         });
     });
+
+    // M3 - Boundary Value Analysis (BVA)
+    // Minimum year, maximum year and valid leap year
+    // Traceability: US01, FR3, NFR5
+
+    it.each([
+        "0001-01-01",
+        "9999-12-31",
+        "2028-02-29"
+    ])(
+        "FR3-T11: accepts valid calendar boundary date %s",
+        async (date) => {
+            // Arrange
+            mockQuery
+                .mockResolvedValueOnce({
+                    rows: [activeService]
+                })
+                .mockResolvedValueOnce({
+                    rows: []
+                });
+
+            // Act
+            const response = await request(app)
+                .get(`/api/services/1/slots?date=${date}`);
+
+            // Assert
+            expect(response.status).toBe(200);
+
+            expect(response.body).toEqual({
+                slots: []
+            });
+
+            expect(mockQuery).toHaveBeenCalledTimes(2);
+        }
+    );
 });
