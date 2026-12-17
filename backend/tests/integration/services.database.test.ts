@@ -52,6 +52,7 @@ describe("Services and Availability - Real PostgreSQL", () => {
     let confirmedSlotId: number;
     let completedSlotId: number;
     let cancelledSlotId: number;
+    let rebookedSlotId: number;
     let lateSlotId: number;
 
     let beardSlotId: number;
@@ -362,6 +363,8 @@ describe("Services and Availability - Real PostgreSQL", () => {
             "09:00"
         );
 
+        rebookedSlotId = await createSlot(haircutId, tomorrow, "12:30");
+
         // Direct booking inserts are test fixtures,
         // not an implementation of FR4.
         await createBooking(pendingSlotId, "PENDING");
@@ -380,6 +383,10 @@ describe("Services and Availability - Real PostgreSQL", () => {
             cancelledSlotId,
             "CANCELLED"
         );
+
+        // DT-FR3-07: a cancellation can coexist with a newer reservation.
+        await createBooking(rebookedSlotId, "CANCELLED");
+        await createBooking(rebookedSlotId, "PENDING");
 
     }, 30000);
 
@@ -524,5 +531,14 @@ describe("Services and Availability - Real PostgreSQL", () => {
             cancelledSlotId,
             lateSlotId
         ]);
+    });
+
+    it("DB-FR3-07: hides a cancelled slot that has been booked again", async () => {
+        const slots = await service.getAvailableSlots(haircutId, tomorrow);
+        const ids = slots.map(slot => slot.id);
+
+        // A cancelled-only slot remains visible. A new reservation blocks it.
+        expect(ids).toContain(cancelledSlotId);
+        expect(ids).not.toContain(rebookedSlotId);
     });
 });
