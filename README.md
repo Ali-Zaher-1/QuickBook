@@ -42,7 +42,7 @@ Layered Monolithic Architecture
 
 ## Current Milestone
 
-Milestone 2 - Beta Development
+Milestone 3 - Final Delivery
 
 ## Prerequisites
 
@@ -243,15 +243,43 @@ Required authorization header:
 Authorization: Bearer <token>
 ```
 
-Missing or invalid tokens return HTTP `401`.
+Missing, invalid, and expired tokens return HTTP `401`. Protected requests reload the
+user from PostgreSQL, so deleted users lose access and role changes take effect
+immediately instead of trusting a stale role embedded in a token.
 
-The exported `requireRole` middleware protects role-specific endpoints and returns HTTP `403` when an authenticated user lacks the required role.
+Passwords are checked using bcrypt hashes and are never included in API responses.
+Successful login returns a signed one-hour bearer token and public user details.
 
-Supported roles:
+## Role-Based Access and Resource Ownership
 
-- CUSTOMER
-- STAFF
-- ADMIN
+The API enforces authorization on the server; frontend role navigation is not an
+authorization boundary. All booking routes require a valid bearer token.
+
+| Role | Protected access |
+|------|------------------|
+| Customer | `GET /api/customer/bookings` returns only the authenticated customer's bookings. |
+| Staff | `GET /api/staff/bookings` returns only bookings assigned to that staff member. |
+| Admin | `GET /api/admin/bookings` lists all bookings; `GET /api/admin/users` lists public user fields. |
+
+`GET /api/bookings/:id` applies the resource-ownership rule: Customers can access
+their own booking, Staff can access bookings assigned to them, and Admins can access
+any booking. A valid user without the required role or ownership receives HTTP `403`.
+Unknown bookings return `404`.
+
+Protected API errors use the same JSON envelope:
+
+```json
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Forbidden: insufficient role"
+  }
+}
+```
+
+Invalid request bodies and booking IDs return `400`; missing, invalid, and expired
+tokens return `401`; role or ownership violations return `403`. Unexpected server
+errors return a generic `500` response without exposing database or internal details.
 
 ## Services and Availability - Member 2
 
@@ -270,9 +298,9 @@ Supported roles:
 
 ### Current Progress
 
-The development seed script has been prepared to support services and availability implementation and testing.
-
-API implementation, automated tests and performance verification are pending.
+`GET /api/services` returns active services and is covered by Supertest integration
+tests. The availability endpoint and its performance verification are not implemented
+yet.
 
 ## Testing
 
@@ -292,6 +320,11 @@ To generate a test coverage report:
 ```bash
 npm run test:coverage
 ```
+
+The integration security tests cover missing, malformed, and expired tokens (`401`),
+role mismatches (`403`), current-role revalidation, Customer booking ownership,
+Staff schedule scoping, Admin access, and invalid booking IDs. Run them with
+`cd backend && npx jest tests/integration/security.test.ts --runInBand`.
 
 From the frontend directory, execute:
 
