@@ -38,11 +38,15 @@ export class BookingEmailService {
         }
     }
 
+    private isEnabled(): boolean {
+        try { return this.enabled(); } catch { return false; }
+    }
+
     private async sendOnce({ customerId, booking }: BookingChanged, key: string): Promise<void> {
-        if (!this.enabled()) return;
+        if (!this.isEnabled()) return;
         const customer = await this.recipients.findCustomer(customerId);
         // Check again after I/O: turning the flag off also suppresses queued messages.
-        if (!customer || !this.enabled()) return;
+        if (!customer || !this.isEnabled()) return;
         const appointment = new Intl.DateTimeFormat("en-GB", {
             dateStyle: "full", timeStyle: "short", timeZone: "Europe/Berlin"
         }).format(booking.startTime);
