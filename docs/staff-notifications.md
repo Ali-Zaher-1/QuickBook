@@ -201,8 +201,8 @@ standard suite, set `QUICKBOOK_BOOKINGS_TEST_DATABASE_URL` as documented in the 
 | Browser verification | Demo staff login; dashboard; adding/removing availability; overlap error; confirming/completing a booking; disabled history removal; desktop and 390px mobile layout; console errors |
 | Local SMTP smoke check | Actual Nodemailer messages for all four statuses through the integrated API/event/worker path; flag OFF suppression; loopback sink only |
 
-Tests were added alongside implementation; this contribution does not claim a recorded
-test-first RED/GREEN sequence. Unit and mocked HTTP tests complement real database and
+The initial M2 tests were added alongside implementation; that historical contribution
+does not claim a recorded test-first RED/GREEN sequence. The M3 follow-up below records one. Unit and mocked HTTP tests complement real database and
 browser checks.
 
 Initial implementation checkpoint on December 1, 2026, using a disposable local PostgreSQL 17 instance:
@@ -271,6 +271,15 @@ Remove-Item Env:RUN_DB_TESTS
 npm run build
 npm run lint
 ```
+
+## M3 final verification
+
+The M3 follow-up retains the staff completion policy and layered module. It adds
+a shared fail-closed flag guard, test-first evidence, and real PostgreSQL tests of the
+HTTP booking and staff flow with simulated SMTP failure, ON/OFF/default behavior,
+and duplicate replay. See [M3 TDD and commands](M3-shady-tdd.md) and
+[manual acceptance cases](M3-shady-manual-tests.md).
+The earlier M2 evidence above remains historical.
 
 ## Architecture and integration
 

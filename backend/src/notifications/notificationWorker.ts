@@ -1,3 +1,4 @@
+import { safelyEnabled } from "./featureFlag";
 import type { bookingEvents } from "../bookings/bookingEvents";
 import type { BookingChanged } from "../bookings/types";
 
@@ -16,12 +17,8 @@ export class BookingNotificationWorker {
             (error) => console.error("Booking email delivery failed", error)
     ) {}
 
-    private isEnabled(): boolean {
-        try { return this.enabled(); } catch { return false; }
-    }
-
     private readonly enqueue = (change: BookingChanged): void => {
-        if (!this.isEnabled()) return;
+        if (!safelyEnabled(this.enabled)) return;
         this.queue.push(change);
         if (!this.running) {
             this.running = true;
@@ -32,7 +29,7 @@ export class BookingNotificationWorker {
     private async processQueue(): Promise<void> {
         while (this.queue.length) {
             const change = this.queue.shift()!;
-            if (!this.isEnabled()) continue;
+            if (!safelyEnabled(this.enabled)) continue;
             try {
                 await this.deliver(change);
             } catch (error) {

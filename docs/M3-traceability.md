@@ -11,6 +11,10 @@ The four stories below follow the M1 scope. Test paths are relative to [backend/
 | US02 · Reserve a slot · FR4, NFR2 | A reservation starts pending. Only one concurrent customer can reserve a slot. | [Booking HTTP and PostgreSQL tests](../backend/tests/integration/bookings.test.ts) (pending, conflicting and concurrent reservations), TC-05 |
 | US03 · Manage own bookings · FR4, NFR1 | Only owners can list and cancel their bookings. Cancellation releases a slot until another reservation exists. | [Ownership and E2E-CUSTOMER-01](../backend/tests/integration/bookings.test.ts), [decision rules 5 and 7](FR3-decision-table.md), TC-05 |
 | US04 · Manage schedule · FR5 | Staff see assigned bookings, prevent overlapping availability and respect terminal states. | [Staff API](../backend/tests/integration/staff.test.ts), [staff database](../backend/tests/integration/staff.database.test.ts), [status transitions](../backend/tests/unit/bookingStatus.test.ts) |
+| US02–04 · Notification feature flag / NFR4 | Mail is suppressed safely when OFF, missing, invalid or unreadable; booking and staff permissions are unaffected. | [M3-FLAG-01/02](../backend/tests/unit/notifications.test.ts), [M3-NOTIFY-02](../backend/tests/integration/staffNotifications.database.test.ts), M3-MAN-09 |
+| US02, US04 · Asynchronous delivery / NFR4, FR5 | A failed send leaves the booking committed; assigned staff can update it; duplicate event does not resend in-process. | [M3-NOTIFY-01/03](../backend/tests/integration/staffNotifications.database.test.ts), M3-MAN-10/11 |
+
+[Member 4 manual case details](M3-shady-manual-tests.md) · [TDD and verification](M3-shady-tdd.md).
 
 ## Shared controls
 

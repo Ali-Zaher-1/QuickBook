@@ -1,0 +1,52 @@
+M3 Member 4 TDD GREEN — command: npm test -- --runTestsByPath tests/unit/notifications.test.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/unit/notifications.test.ts
+
+PASS tests/unit/notifications.test.ts
+  booking email feature flag
+    ✓ defaults undefined to OFF (12 ms)
+    ✓ defaults  to OFF (1 ms)
+    ✓ defaults false to OFF
+    ✓ defaults OFF to OFF
+    ✓ defaults 0 to OFF (1 ms)
+    ✓ defaults invalid to OFF
+    ✓ accepts explicit ON value true
+    ✓ accepts explicit ON value ON
+    ✓ accepts explicit ON value 1
+    ✓ accepts explicit ON value  True  (1 ms)
+    ✓ fails closed if the flag cannot be read
+  asynchronous notification worker
+    ✓ queues delivery off the event handler and starts only once (3 ms)
+    ✓ skips all work while the flag is OFF
+    ✓ skips queued messages if the flag becomes unavailable or OFF (1 ms)
+    ✓ processes FIFO, drains on stop and continues after delivery or logging errors (1 ms)
+    ✓ does not process a later email until the current delivery finishes (1 ms)
+  booking email service
+    ✓ emails the customer for PENDING (16 ms)
+    ✓ emails the customer for CONFIRMED (1 ms)
+    ✓ emails the customer for COMPLETED (1 ms)
+    ✓ emails the customer for CANCELLED (1 ms)
+    ✓ coalesces concurrent and replayed copies while allowing new statuses and bookings (1 ms)
+    ✓ allows explicit replay after failed delivery (11 ms)
+    ✓ does not mark a suppressed message as sent (1 ms)
+    ✓ performs no lookup or send while OFF
+    ✓ M3-FLAG-01: an unavailable flag reader suppresses delivery without an error (2 ms)
+    ✓ M3-FLAG-02: an unreadable flag after recipient lookup also fails closed
+    ✓ rechecks the flag after the recipient lookup (1 ms)
+    ✓ skips deleted recipients
+    ✓ looks up only the intended customer through parameterized SQL (1 ms)
+  Nodemailer SMTP adapter
+    ✓ creates a reusable configured transport and sends the email (1 ms)
+    ✓ rejects incomplete or invalid SMTP settings {} (2 ms)
+    ✓ rejects incomplete or invalid SMTP settings {"SMTP_HOST":"localhost"} (1 ms)
+    ✓ rejects incomplete or invalid SMTP settings {"SMTP_HOST":"localhost","SMTP_FROM":"test@example.test","SMTP_PORT":"bad"} (1 ms)
+    ✓ rejects incomplete or invalid SMTP settings {"SMTP_HOST":"localhost","SMTP_FROM":"test@example.test","SMTP_USER":"unpaired"} (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       34 passed, 34 total
+Snapshots:   0 total
+Time:        0.544 s, estimated 1 s
+Ran all test suites within paths "tests/unit/notifications.test.ts".

@@ -1,3 +1,4 @@
+import { safelyEnabled } from "./featureFlag";
 import type { Pool } from "pg";
 import type { BookingChanged } from "../bookings/types";
 
@@ -39,10 +40,10 @@ export class BookingEmailService {
     }
 
     private async sendOnce({ customerId, booking }: BookingChanged, key: string): Promise<void> {
-        if (!this.enabled()) return;
+        if (!safelyEnabled(this.enabled)) return;
         const customer = await this.recipients.findCustomer(customerId);
         // Check again after I/O: turning the flag off also suppresses queued messages.
-        if (!customer || !this.enabled()) return;
+        if (!customer || !safelyEnabled(this.enabled)) return;
         const appointment = new Intl.DateTimeFormat("en-GB", {
             dateStyle: "full", timeStyle: "short", timeZone: "Europe/Berlin"
         }).format(booking.startTime);

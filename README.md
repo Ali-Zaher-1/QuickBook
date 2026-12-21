@@ -536,6 +536,26 @@ The implementation reuses Member 1's authentication and error middleware, Member
 existing availability tables and services API, and Member 3's booking status rules and
 `bookingChanged` event. It does not change the shared database schema or those modules.
 
+### Member 4 — Milestone 3 final verification
+
+M3 retains the original staff module and adds fail-closed flag handling, real PostgreSQL
+HTTP/notification integration tests, and recorded Red → Green → Refactor evidence.
+See [TDD, configuration and test results](docs/M3-shady-tdd.md),
+[staff manual acceptance cases](docs/M3-shady-manual-tests.md), and
+[Observer and Adapter design](docs/notification-patterns.md).
+Run from `backend`:
+
+```bash
+npm test -- --runTestsByPath tests/unit/notifications.test.ts tests/integration/staff.test.ts tests/integration/notificationPatterns.test.ts
+# Set QUICKBOOK_STAFF_TEST_DATABASE_URL to a disposable database first.
+RUN_DB_TESTS=1 npm test -- --runTestsByPath tests/integration/staff.database.test.ts tests/integration/staffNotifications.database.test.ts
+```
+
+Email defaults OFF if the flag is missing, invalid or unreadable.
+Enabled deliveries require SMTP configuration from `backend/.env.example`.
+The worker logs failures without rolling back bookings; successful duplicate events
+are suppressed within a bounded in-memory cache, not across restarts.
+
 ## Design patterns
 
 [Observer and Adapter](docs/notification-patterns.md) connect customer and staff booking changes to email. The guide maps both patterns to code, explains their trade-offs and gives the focused test command.
@@ -904,7 +924,8 @@ Staff workflows and notification delivery are outside the scope of this verifica
 | `feature/auth-security` | Omar Hany |
 | `feature/services-availability` | Ali Zaher |
 | `feature/booking-management` | Mahmoud |
-| `feature/staff-notifications` | Shady |
+| `feature/staff-notifications` | Shady (M2) |
+| `feature/m3-shady-staff-notifications` | Shady (M3) |
 
 Each member develops their assigned functionality on their feature branch and submits pull requests to `develop`.
 
