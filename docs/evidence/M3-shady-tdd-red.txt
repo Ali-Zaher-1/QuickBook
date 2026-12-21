@@ -1,0 +1,89 @@
+M3 Member 4 TDD RED — command: npm test -- --runTestsByPath tests/unit/notifications.test.ts
+Base: 25ec4a8 (develop); two new tests only.
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/unit/notifications.test.ts
+
+FAIL tests/unit/notifications.test.ts
+  booking email feature flag
+    ✓ defaults undefined to OFF (3 ms)
+    ✓ defaults  to OFF
+    ✓ defaults false to OFF (1 ms)
+    ✓ defaults OFF to OFF
+    ✓ defaults 0 to OFF (1 ms)
+    ✓ defaults invalid to OFF
+    ✓ accepts explicit ON value true
+    ✓ accepts explicit ON value ON
+    ✓ accepts explicit ON value 1
+    ✓ accepts explicit ON value  True  (1 ms)
+    ✓ fails closed if the flag cannot be read
+  asynchronous notification worker
+    ✓ queues delivery off the event handler and starts only once (4 ms)
+    ✓ skips all work while the flag is OFF
+    ✓ skips queued messages if the flag becomes unavailable or OFF (2 ms)
+    ✓ processes FIFO, drains on stop and continues after delivery or logging errors (2 ms)
+    ✓ does not process a later email until the current delivery finishes
+  booking email service
+    ✓ emails the customer for PENDING (23 ms)
+    ✓ emails the customer for CONFIRMED (1 ms)
+    ✓ emails the customer for COMPLETED (1 ms)
+    ✓ emails the customer for CANCELLED
+    ✓ coalesces concurrent and replayed copies while allowing new statuses and bookings (1 ms)
+    ✓ allows explicit replay after failed delivery (12 ms)
+    ✓ does not mark a suppressed message as sent
+    ✓ performs no lookup or send while OFF (1 ms)
+    ✕ M3-FLAG-01: an unavailable flag reader suppresses delivery without an error (2 ms)
+    ✕ M3-FLAG-02: an unreadable flag after recipient lookup also fails closed (1 ms)
+    ✓ rechecks the flag after the recipient lookup
+    ✓ skips deleted recipients (1 ms)
+    ✓ looks up only the intended customer through parameterized SQL
+  Nodemailer SMTP adapter
+    ✓ creates a reusable configured transport and sends the email (1 ms)
+    ✓ rejects incomplete or invalid SMTP settings {} (2 ms)
+    ✓ rejects incomplete or invalid SMTP settings {"SMTP_HOST":"localhost"}
+    ✓ rejects incomplete or invalid SMTP settings {"SMTP_HOST":"localhost","SMTP_FROM":"test@example.test","SMTP_PORT":"bad"} (1 ms)
+    ✓ rejects incomplete or invalid SMTP settings {"SMTP_HOST":"localhost","SMTP_FROM":"test@example.test","SMTP_USER":"unpaired"}
+
+  ● booking email service › M3-FLAG-01: an unavailable flag reader suppresses delivery without an error
+
+    expect(received).resolves.toBeUndefined()
+
+    Received promise rejected instead of resolved
+    Rejected to value: [Error: Unreadable flag]
+
+      148 |         const service = new BookingEmailService(recipients, sender, enabled);
+      149 |
+    > 150 |         await expect(service.deliver(change)).resolves.toBeUndefined();
+          |               ^
+      151 |         expect(recipients.findCustomer).not.toHaveBeenCalled();
+      152 |         expect(sender.send).not.toHaveBeenCalled();
+      153 |
+
+      at expect (node_modules/expect/build/index.js:113:15)
+      at Object.<anonymous> (tests/unit/notifications.test.ts:150:15)
+
+  ● booking email service › M3-FLAG-02: an unreadable flag after recipient lookup also fails closed
+
+    expect(received).resolves.toBeUndefined()
+
+    Received promise rejected instead of resolved
+    Rejected to value: [Error: Unreadable flag]
+
+      161 |         const service = new BookingEmailService(recipients, sender, enabled);
+      162 |
+    > 163 |         await expect(service.deliver(change)).resolves.toBeUndefined();
+          |               ^
+      164 |         expect(recipients.findCustomer).toHaveBeenCalledWith(change.customerId);
+      165 |         expect(sender.send).not.toHaveBeenCalled();
+      166 |     });
+
+      at expect (node_modules/expect/build/index.js:113:15)
+      at Object.<anonymous> (tests/unit/notifications.test.ts:163:15)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 32 passed, 34 total
+Snapshots:   0 total
+Time:        0.809 s, estimated 1 s
+Ran all test suites within paths "tests/unit/notifications.test.ts".
