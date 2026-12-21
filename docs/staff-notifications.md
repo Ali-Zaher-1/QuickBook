@@ -123,7 +123,9 @@ Delivery errors are logged and the queue continues. They do not roll back bookin
 change API success responses. On SIGINT/SIGTERM, the server stops accepting requests,
 finishes pending requests, drains the worker and closes the database pool.
 
-### Milestone 2 delivery limits
+### Milestone 2 delivery limits (historical)
+
+M3 adds [in-process duplicate protection](bonuses.md). The following describes the earlier version.
 
 The event bus and queue are in memory. There is no durable outbox, retry, deduplication,
 cross-process queue or delivery guarantee across crashes/restarts. A single worker handles

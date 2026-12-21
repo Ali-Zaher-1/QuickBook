@@ -948,3 +948,7 @@ ChatGPT assisted with Member 3's booking API, PostgreSQL queries, customer inter
 AI-assisted contributions must be reviewed, understood and verified by the responsible team members.
 
 Reported test and performance results are based on local execution rather than AI-generated measurements.
+
+## M3 bonuses
+
+See the [demonstration guide](docs/bonuses.md) for Nx boundaries, single-origin deployment, the [OpenAPI contract](docs/openapi.yaml), [Gherkin scenario](docs/customer-booking.feature), email duplicate protection and performance measurements.

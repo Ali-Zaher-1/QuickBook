@@ -109,6 +109,34 @@ describe("booking email service", () => {
             text: expect.stringContaining(`is now ${status}`) });
         expect(sender.send.mock.calls[0][0].text).toContain("Europe/Berlin");
     });
+    it("coalesces concurrent and replayed copies while allowing new statuses and bookings", async () => {
+        const service = new BookingEmailService(recipients, sender, () => true);
+        await Promise.all([service.deliver(change), service.deliver(structuredClone(change))]);
+        await service.deliver(change);
+        expect(sender.send).toHaveBeenCalledTimes(1);
+        await service.deliver({ ...change, booking: { ...change.booking, status: "CONFIRMED" } });
+        await service.deliver({ ...change, booking: { ...change.booking, id: 10 } });
+        expect(sender.send).toHaveBeenCalledTimes(3);
+    });
+
+    it("allows explicit replay after failed delivery", async () => {
+        const service = new BookingEmailService(recipients, sender, () => true);
+        sender.send.mockRejectedValueOnce(new Error("offline"));
+        await expect(service.deliver(change)).rejects.toThrow("offline");
+        await service.deliver(change);
+        await service.deliver(change);
+        expect(sender.send).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not mark a suppressed message as sent", async () => {
+        let enabled = false;
+        const service = new BookingEmailService(recipients, sender, () => enabled);
+        await service.deliver(change);
+        enabled = true;
+        await service.deliver(change);
+        expect(sender.send).toHaveBeenCalledTimes(1);
+    });
+
     it("performs no lookup or send while OFF", async () => {
         await new BookingEmailService(recipients, sender, () => false).deliver(change);
         expect(recipients.findCustomer).not.toHaveBeenCalled();
