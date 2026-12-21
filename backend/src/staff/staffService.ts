@@ -1,6 +1,5 @@
 import { ApiError } from "../common/apiError";
-import { canTransitionBooking } from "../bookings/bookingStatus";
-import type { BookingStatus } from "../bookings/bookingStatus";
+import { allowedSources } from "../bookings/bookingStatus";
 import type { BookingChanged } from "../bookings/types";
 import type { AssignedBooking, SlotInput, StaffSlot, StaffStore } from "./types";
 
@@ -48,8 +47,7 @@ export class StaffService {
     }
 
     async updateStatus(staffId: number, id: number, status: "CONFIRMED" | "COMPLETED"): Promise<AssignedBooking> {
-        const statuses: BookingStatus[] = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"];
-        const allowedFrom = statuses.filter((from) => canTransitionBooking(from, status));
+        const allowedFrom = allowedSources(status);
         const result = await this.repository.updateStatus(staffId, id, status, allowedFrom);
         switch (result.outcome) {
             case "not_found": throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking not found");
