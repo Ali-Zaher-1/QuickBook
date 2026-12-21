@@ -48,7 +48,7 @@ Milestone 3 — Final delivery
 
 ### Backend regression
 
-On 21 December 2026, the isolated backend run passed both TypeScript checks, the build and 172 tests in 13 suites (148 standard and 24 dedicated database cases). [Run summary](docs/evidence/M3-regression.txt). This local run used Node 24 and PostgreSQL 19. Browser checks and performance runs are counted separately.
+On 21 December 2026, the isolated backend run passed both TypeScript checks, the build and 192 tests in 15 suites (168 standard and 24 dedicated database cases). [Latest local run](docs/evidence/M3-patterns-regression.txt) · [Earlier 172-test baseline](docs/evidence/M3-regression.txt). This local run used Node 24 and PostgreSQL 19. Browser checks and performance runs are counted separately.
 
 From backend, install with `npm ci`. Follow Testing section 4 to create an isolated quickbook_test database and .env.test. Set both QUICKBOOK_BOOKINGS_TEST_DATABASE_URL and QUICKBOOK_STAFF_TEST_DATABASE_URL to a disposable database where the role can create schemas. Never use shared development data. With RUN_DB_TESTS unset, execute
 
@@ -536,6 +536,10 @@ The implementation reuses Member 1's authentication and error middleware, Member
 existing availability tables and services API, and Member 3's booking status rules and
 `bookingChanged` event. It does not change the shared database schema or those modules.
 
+## Design patterns
+
+[Observer and Adapter](docs/notification-patterns.md) connect customer and staff booking changes to email. The guide maps both patterns to code, explains their trade-offs and gives the focused test command.
+
 ## Testing
 
 The backend uses Jest and Supertest for automated testing.
@@ -921,6 +925,8 @@ The Services and Availability module was developed on the `feature/services-avai
 | [PR #11](https://github.com/Ali-Zaher-1/QuickBook/pull/11) | Customer services and availability frontend |
 | [PR #12](https://github.com/Ali-Zaher-1/QuickBook/pull/12) | NFR3 performance test and measured results |
 
+M3 integration history includes [date boundaries](https://github.com/Ali-Zaher-1/QuickBook/pull/17), [decision rules](https://github.com/Ali-Zaher-1/QuickBook/pull/18), [security](https://github.com/Ali-Zaher-1/QuickBook/pull/19), [browser and performance evidence](https://github.com/Ali-Zaher-1/QuickBook/pull/20) and [CI and traceability](https://github.com/Ali-Zaher-1/QuickBook/pull/21).
+
 The Git commit history records the test-first and implementation stages for FR2 and FR3.
 
 Pull requests provide evidence of individual contributions, integration history and code changes.
@@ -928,6 +934,8 @@ Pull requests provide evidence of individual contributions, integration history 
 
 
 ## AI Assistance
+
+ChatGPT assisted with the Observer and Adapter guide, integration tests DP-01 and DP-02, and regression execution.
 
 ChatGPT assisted with integrating Omar’s authorization work with the existing customer and staff routes, the read-only admin views, regression tests and documentation.
 
