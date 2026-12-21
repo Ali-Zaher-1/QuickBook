@@ -477,13 +477,15 @@ and status, then releases the slot by marking the record `CANCELLED`.
 
 ### Booking API
 
-All three endpoints require a customer bearer token in the `Authorization` header. The API derives
-the customer ID from that token. IDs are positive PostgreSQL integers.
+Use a bearer token in the `Authorization` header. Creation, personal history and cancellation
+require a customer. The API derives the customer ID from the authenticated session.
+IDs are positive PostgreSQL integers.
 
 | Method and path | Request | Success |
 |---|---|---|
 | `POST /api/bookings` | JSON body with `serviceId` and `slotId` | `201` with `{ booking }`. The status starts at `PENDING`. |
 | `GET /api/bookings/me` | No body | `200` with `{ bookings }`, newest first. An empty list is valid. |
+| `GET /api/bookings/:id` | Owner, assigned staff or admin | `200` with `{ booking }` including customer and staff details |
 | `PATCH /api/bookings/:id/cancel` | Booking ID in the path | `200` with `{ booking }` and status `CANCELLED`. |
 
 Example creation body
@@ -500,15 +502,18 @@ and `createdAt`. Times use ISO 8601 UTC strings. The customer interface displays
 | `400` | `INVALID_REQUEST` | Invalid body or booking ID |
 | `401` | `UNAUTHENTICATED` or `INVALID_TOKEN` | Missing, invalid or expired bearer token |
 | `403` | `FORBIDDEN` | Customer role required or another customer owns the booking |
-| `404` | `BOOKING_NOT_FOUND` | Booking ID does not exist when cancelling |
+| `404` | `BOOKING_NOT_FOUND` | Booking ID does not exist when viewing or cancelling |
 | `409` | `SLOT_UNAVAILABLE` | Slot is reserved, missing, past or belongs to a different or inactive service |
 | `409` | `INVALID_BOOKING_STATUS` | Booking is already cancelled or completed |
 
 ### Status changes and notification integration
 
 The shared `canTransitionBooking` rule permits `PENDING → CONFIRMED → COMPLETED` and cancellation
-from `PENDING` or `CONFIRMED`. `COMPLETED` and `CANCELLED` are terminal. Staff can reuse this rule in
-their status workflow.
+from `PENDING` or `CONFIRMED`. `COMPLETED` and `CANCELLED` are terminal.
+The [State pattern](backend/src/bookings/bookingStatus.ts) delegates decisions to pending,
+confirmed and terminal handlers. This keeps both services consistent while PostgreSQL
+checks the actual source status during the write. See the [manual cases, TDD history
+and discussion guide](docs/booking-verification.md).
 
 After a successful database change, the booking service schedules an in-process `bookingChanged`
 event carrying `{ customerId, booking }`. Member 4's worker can subscribe with
@@ -529,6 +534,23 @@ QUICKBOOK_BOOKINGS_TEST_DATABASE_URL=postgresql://localhost/quickbook_test npm t
 In PowerShell, set the connection string with
 `$env:QUICKBOOK_BOOKINGS_TEST_DATABASE_URL = 'postgresql://localhost/quickbook_test'` before
 running `npm test`.
+
+For a focused run from the project root, use Node 24, Edge and a local test URL with
+explicit user, password, port and database. Set the variable above in the same shell.
+Leave `RUN_DB_TESTS` unset. Booking PostgreSQL tests belong to the standard suite.
+
+```powershell
+npm ci --prefix backend
+npm ci --prefix frontend
+npm run build --prefix backend
+npm run build --prefix frontend
+npm test --prefix backend -- bookingStatus bookings --verbose
+npm run test:booking-ui --prefix backend
+```
+
+Expect 36 Jest passes with PostgreSQL. Without the URL, 17 of those cases skip.
+The separate browser check requires the URL and creates its own schema. Set
+`$env:BROWSER_CHANNEL = 'chrome'` to use installed Chrome instead of Edge.
 
 ## Staff Schedule and Notifications - Member 4
 
