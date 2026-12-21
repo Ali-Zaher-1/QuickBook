@@ -71,7 +71,7 @@ export default function MyBookingsPage({ confirmedBookingId }: MyBookingsPagePro
     return (
         <section>
             <h3>My Bookings</h3>
-            {confirmedBookingId !== null && (
+            {bookings.some(booking => booking.id === confirmedBookingId && booking.status !== "CANCELLED") && (
                 <p className="booking-message" role="status">
                     Appointment booked. Your reference is #{confirmedBookingId}.
                 </p>
