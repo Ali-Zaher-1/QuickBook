@@ -1,0 +1,17 @@
+M3 Member 4 browser replay — automated Chromium, real compiled frontend/Express API/PostgreSQL 17.12.
+Disposable fixture accounts: two staff, one customer; active 30-minute service; email flag OFF.
+A first replay used the wrong customer status label (PENDING instead of Pending confirmation). Corrected the locator and reran from reset fixtures; this log is the successful replay.
+
+M3-MAN-01–03: staff login, creation, overlap conflict, adjacency and removal — PASS
+Customer selected staff-created slot and booked it through UI — PASS
+M3-MAN-04: another staff account cannot see assigned booking — PASS
+M3-MAN-05–06: assigned booking confirmed and completed; history protected — PASS
+390px mobile layout, no page JavaScript errors — PASS
+
+Backend observed startup:
+Database connected successfully
+QuickBook API running on port 55301
+
+After the browser completed, teardown shut down the temporary database before the API had fully exited; the API logged "terminating connection due to administrator command". This was a teardown ordering issue, not an observed browser failure. Raw connection internals are omitted.
+
+Scope: browser-visible portions of M3-MAN-01–06; API-only negative cases and SMTP behaviors covered separately by Jest. This is not a human manual execution or external inbox test.

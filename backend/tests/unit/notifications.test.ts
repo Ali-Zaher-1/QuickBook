@@ -142,6 +142,29 @@ describe("booking email service", () => {
         expect(recipients.findCustomer).not.toHaveBeenCalled();
         expect(sender.send).not.toHaveBeenCalled();
     });
+    it("M3-FLAG-01: an unavailable flag reader suppresses delivery without an error", async () => {
+        const enabled = jest.fn().mockImplementationOnce(() => { throw new Error("Unreadable flag"); })
+            .mockReturnValue(true);
+        const service = new BookingEmailService(recipients, sender, enabled);
+
+        await expect(service.deliver(change)).resolves.toBeUndefined();
+        expect(recipients.findCustomer).not.toHaveBeenCalled();
+        expect(sender.send).not.toHaveBeenCalled();
+
+        // Suppression is not successful delivery: an explicit replay can still send.
+        await service.deliver(change);
+        expect(sender.send).toHaveBeenCalledTimes(1);
+    });
+    it("M3-FLAG-02: an unreadable flag after recipient lookup also fails closed", async () => {
+        const enabled = jest.fn().mockReturnValueOnce(true)
+            .mockImplementationOnce(() => { throw new Error("Unreadable flag"); });
+        const service = new BookingEmailService(recipients, sender, enabled);
+
+        await expect(service.deliver(change)).resolves.toBeUndefined();
+        expect(recipients.findCustomer).toHaveBeenCalledWith(change.customerId);
+        expect(sender.send).not.toHaveBeenCalled();
+    });
+
     it("rechecks the flag after the recipient lookup", async () => {
         const enabled = jest.fn().mockReturnValueOnce(true).mockReturnValue(false);
         await new BookingEmailService(recipients, sender, enabled).deliver(change);

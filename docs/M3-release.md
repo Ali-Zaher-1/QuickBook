@@ -16,14 +16,14 @@ Follow the [README](../README.md) with an isolated development database. Keep te
 |---|---|---|
 | Ali | [Availability](https://github.com/Ali-Zaher-1/QuickBook/pull/9), [bonuses](https://github.com/Ali-Zaher-1/QuickBook/pull/23), [decision table](FR3-decision-table.md) | Why calculate both Berlin midnight boundaries separately? DST can make the day 23 or 25 hours. Show FR3-T07 and FR3-T11. |
 | Mahmoud | [Customer reservations](https://github.com/Ali-Zaher-1/QuickBook/pull/14), [booking tests](../backend/tests/integration/bookings.test.ts) | How can two simultaneous requests yield only one reservation? Show the partial unique index on non-cancelled slot IDs and the concurrent customer test. Explain why cancellation permits rebooking. |
-| Shady | [Staff and notifications](https://github.com/Ali-Zaher-1/QuickBook/pull/16), [staff tests](../backend/tests/integration/staff.database.test.ts), [email tests](../backend/tests/unit/notifications.test.ts) | How are overlapping appointments prevented? Explain the staff lock, transition checks, disabled flag and how a repeated message is handled. In-memory duplicate protection expires on restart or eviction. |
+| Shady | [M3 notification tests](https://github.com/Ali-Zaher-1/QuickBook/pull/24), [Staff and notifications](https://github.com/Ali-Zaher-1/QuickBook/pull/16), [staff tests](../backend/tests/integration/staff.database.test.ts), [email tests](../backend/tests/unit/notifications.test.ts) | How are overlapping appointments prevented? Explain the staff lock, transition checks, disabled flag and how a repeated message is handled. In-memory duplicate protection expires on restart or eviction. |
 | Omar | [Access control](https://github.com/Ali-Zaher-1/QuickBook/pull/19), [security tests](../backend/tests/integration/security.test.ts) | Distinguish invalid authentication (401) from forbidden access (403). Trace one request from token verification to current role and resource ownership. |
 
 Suggested 40 minutes: 5 for setup and architecture, 6 per member for code and tests, 6 for the integrated demo and 5 for questions. Each member should explain their actual contributions, including any team changes made after their original PR.
 
 ## Release verification
 
-On 21 December 2026 a temporary PostgreSQL 19 instance received eight slots and four bookings after two executions of the services seed. Seven slots were future appointments. Chromium verified customer login, three Haircut times and selection on the printed date. Both TypeScript checks passed. The 171 standard cases and 24 dedicated database cases passed across 15 suites. The local 50-user run succeeded on all 1,000 requests with p95 of 56.31 ms. See [run output](evidence/M3-release.txt). CI also checks the demo seed in its own schema.
+On 21 December 2026 a temporary PostgreSQL 19 instance received eight slots and four bookings after two executions of the services seed. Seven slots were future appointments. Chromium verified customer login, three Haircut times and selection on the printed date. Both TypeScript checks passed. The 173 standard cases and 29 dedicated database cases passed across 16 suites. The local 50-user run succeeded on all 1,000 requests with p95 of 38.99 ms. See [run output](evidence/M3-release.txt). CI also checks the demo seed in its own schema.
 
 ## Team checks before submission
 

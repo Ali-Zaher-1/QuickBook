@@ -2,15 +2,16 @@
 
 ## 1. Where the tests are
 
-The evaluator saw 128 passes and 16 skips. These add up to the **144 discovered standard M2 cases**. The 16 skipped cases are already inside the 144. With the booking database configured they ran. Jest selects two more files only in database mode. See [the historical PR 16 results](staff-notifications.md#pr-16-review-revalidation) and [Jest selection](../backend/jest.config.cjs).
+The evaluator saw 128 passes and 16 skips. These add up to the **144 discovered standard M2 cases**. The 16 skipped cases are already inside the 144. With the booking database configured they ran. In M2, Jest selected two more files in database mode. M3 adds a third in [Shady’s PR](https://github.com/Ali-Zaher-1/QuickBook/pull/24). See [the historical PR 16 results](staff-notifications.md#pr-16-review-revalidation) and [Jest selection](../backend/jest.config.cjs).
 
 | Execution | M2 recorded | M3 release run |
 |---|---:|---:|
-| Standard without booking database | 128 passed, 16 skipped | 154 passed, 17 skipped |
-| Same standard suite with booking database | 144 passed | 171 passed |
+| Standard without booking database | 128 passed, 16 skipped | 156 passed, 17 skipped |
+| Same standard suite with booking database | 144 passed | 173 passed |
 | Separate services.database.test.ts | 7 passed | 8 passed |
 | Separate staff.database.test.ts | 16 passed | 16 passed |
-| Unique passes with PostgreSQL | 144 + 7 + 16 = 167 | 171 + 8 + 16 = 195 |
+| Separate staffNotifications.database.test.ts | Added in M3 | 5 passed |
+| Unique passes with PostgreSQL | 144 + 7 + 16 = 167 | 173 + 8 + 16 + 5 = 202 |
 
 M2 numbers are historical. The M3 columns are from fresh runs. Do not add the first two rows together. SQL seed checks, browser observations and load requests are separate.
 
