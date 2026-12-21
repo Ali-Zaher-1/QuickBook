@@ -354,6 +354,13 @@ it("E2E-CUSTOMER-01: books and cancels an appointment with correct availability 
     const bookingId = created.body.booking.id as number;
 
     // 5. Verify the reserved slot disappears.
+    const mine = await request(app).get("/api/bookings/me")
+        .auth(accessToken, { type: "bearer" }).expect(200);
+    expect(mine.body.bookings).toEqual([created.body.booking]);
+    const details = await request(app).get(`/api/bookings/${bookingId}`)
+        .auth(accessToken, { type: "bearer" }).expect(200);
+    expect(details.body.booking).toMatchObject({ ...created.body.booking, customerId: customer });
+
     const afterBooking = await request(app)
         .get(availabilityPath)
         .query({ date })

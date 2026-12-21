@@ -23,6 +23,10 @@ Suggested 40 minutes: 5 for setup and architecture, 6 per member for code and te
 
 ## Release verification
 
+After the booking State refactor, [206 backend tests passed](evidence/M3-live-tests.txt) across 16 suites (177 standard and 29 dedicated database cases). The [browser journey](booking-verification.md) also passed the immediate cancellation and failed history checks.
+
+### Earlier release baseline
+
 On 21 December 2026 a temporary PostgreSQL 19 instance received eight slots and four bookings after two executions of the services seed. Seven slots were future appointments. Chromium verified customer login, three Haircut times and selection on the printed date. Both TypeScript checks passed. The 173 standard cases and 29 dedicated database cases passed across 16 suites. The local 50-user run succeeded on all 1,000 requests with p95 of 38.99 ms. See [run output](evidence/M3-release.txt). CI also checks the demo seed in its own schema.
 
 ## Team checks before submission
