@@ -271,6 +271,24 @@ Supported roles:
 - STAFF
 - ADMIN
 
+### Access control and administration
+
+FR1, NFR1 and NFR5 support US02–US04. The server verifies each bearer token, then looks up its subject in PostgreSQL. The current account determines the name, email and role. A deleted account or an expired or invalid token returns `401`. A valid account without permission receives `403`. The client may need to sign in again to refresh its navigation after a role change.
+
+| GET route | Who can use it | Response |
+|---|---|---|
+| `/api/bookings/me` | Customer | Own bookings only |
+| `/api/staff/bookings` | Staff | Assigned bookings only |
+| `/api/bookings/:id` | Owner, assigned staff or admin | One booking inside `booking` |
+| `/api/admin/users` | Admin | User IDs, names, email addresses and roles inside `users` |
+| `/api/admin/bookings` | Admin | All bookings inside `bookings` |
+
+For individual booking reads, a non-decimal ID or an ID outside 1–2147483647 returns `400 INVALID_REQUEST`. A missing record returns `404 BOOKING_NOT_FOUND`. Customer creation and cancellation remain customer-only operations. Staff updates continue through the staff routes.
+
+To check the read-only admin view, sign in with the seeded admin, open **Users**, then **All bookings**. Use an isolated development database. The email notification flag does not affect authorization.
+
+From `backend`, run `npm test -- --runTestsByPath tests/unit/authMiddleware.test.ts tests/integration/security.test.ts` for focused checks. Configure the disposable booking database as described in Testing before running `npm test -- --runTestsByPath tests/integration/bookings.test.ts` to include real ownership checks, role changes and account removal. Run both regression commands at the top of this README before merging.
+
 ## Services and Availability - Ali Zaher
 
 ### Requirements
@@ -599,7 +617,7 @@ CREATE DATABASE quickbook_test;
 
 REVOKE CONNECT ON DATABASE quickbook_test FROM PUBLIC;
 
-GRANT CONNECT ON DATABASE quickbook_test
+GRANT CONNECT, CREATE ON DATABASE quickbook_test
 TO quickbook_test_app;
 ```
 
@@ -910,6 +928,8 @@ Pull requests provide evidence of individual contributions, integration history 
 
 
 ## AI Assistance
+
+ChatGPT assisted with integrating Omar’s authorization work with the existing customer and staff routes, the read-only admin views, regression tests and documentation.
 
 ChatGPT assisted in drafting the shared project foundation, development seed scripts and project documentation.
 

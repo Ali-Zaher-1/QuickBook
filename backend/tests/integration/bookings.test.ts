@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { setImmediate } from "node:timers/promises";
+import { AuthRepository } from "../../src/auth/authRepository";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import app from "../../src/app";
@@ -50,6 +51,14 @@ async function seedBooking(status: BookingStatus): Promise<number> {
 }
 
 describe("Booking access and validation", () => {
+    beforeEach(() => {
+        jest.spyOn(AuthRepository.prototype, "findById").mockImplementation(async id => ({
+            id, name: "Test User", email: `user${id}@quickbook.test`,
+            role: id === staff ? "STAFF" : id === 4 ? "ADMIN" : "CUSTOMER"
+        }));
+    });
+    afterEach(() => jest.restoreAllMocks());
+
     it("requires authentication", async () => {
         const response = await request(app).get("/api/bookings/me").expect(401);
         expect(response.body.error.code).toBe("UNAUTHENTICATED");
@@ -57,7 +66,7 @@ describe("Booking access and validation", () => {
 
     it.each(["STAFF", "ADMIN"] as const)("denies %s access to customer booking routes", async (role) => {
         const auth = { type: "bearer" } as const;
-        const bearer = token(staff, role);
+        const bearer = token(role === "ADMIN" ? 4 : staff, role);
         await request(app).post("/api/bookings").auth(bearer, auth).send(selection).expect(403);
         await request(app).get("/api/bookings/me").auth(bearer, auth).expect(403);
         await request(app).patch("/api/bookings/1/cancel").auth(bearer, auth).expect(403);
@@ -114,6 +123,31 @@ describePostgres("FR4 and NFR2 against PostgreSQL", () => {
                 (3, 3, now() + interval '3 days', now() + interval '3 days 30 minutes'),
                 (1, 3, now() - interval '1 day', now() - interval '23 hours 30 minutes');
         `);
+    });
+
+    it("enforces owner, assigned staff and current admin access on PostgreSQL", async () => {
+        const id = await seedBooking("PENDING");
+        const read = (userId: number) => request(app).get(`/api/bookings/${id}`)
+            .auth(token(userId), { type: "bearer" });
+        await request(app).get("/api/bookings/999999")
+            .auth(token(customer), { type: "bearer" }).expect(404);
+        await read(customer).expect(200);
+        await read(otherCustomer).expect(403);
+        await read(staff).expect(200);
+        await pool.query("UPDATE users SET role = 'STAFF' WHERE id = $1", [otherCustomer]);
+        await read(otherCustomer).expect(403);
+        await pool.query("UPDATE users SET role = 'ADMIN' WHERE id = $1", [otherCustomer]);
+        const adminToken = token(otherCustomer, "ADMIN");
+        const list = () => request(app).get("/api/admin/bookings").auth(adminToken, { type: "bearer" });
+        const response = await list().expect(200);
+        expect(response.body.bookings[0]).toMatchObject({ id, customerId: customer, staffId: staff });
+        const users = await request(app).get("/api/admin/users").auth(adminToken, { type: "bearer" }).expect(200);
+        expect(users.body.users).toHaveLength(3);
+        expect(users.text).not.toContain("password_hash");
+        await pool.query("UPDATE users SET role = 'CUSTOMER' WHERE id = $1", [otherCustomer]);
+        await list().expect(403);
+        await pool.query("DELETE FROM users WHERE id = $1", [otherCustomer]);
+        await list().expect(401);
     });
 
     afterAll(async () => {

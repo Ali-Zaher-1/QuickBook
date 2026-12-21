@@ -1,3 +1,4 @@
+import { AuthRepository } from "../../src/auth/authRepository";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import app from "../../src/app";
@@ -13,19 +14,23 @@ const slot = { id: 8, serviceId: 1, serviceName: "Haircut", startTime: new Date(
 const input = { serviceId: 1, startTime: slot.startTime.toISOString(), endTime: slot.endTime.toISOString() };
 const booking = { id: 9, serviceId: 1, slotId: 8, serviceName: "Haircut", startTime: slot.startTime,
     endTime: slot.endTime, createdAt: new Date(), status: "CONFIRMED" as const, customerId: 7, customerName: "Customer" };
-function token(role = "STAFF") {
+function token(role: "STAFF" | "CUSTOMER" | "ADMIN" = "STAFF") {
+    jest.spyOn(AuthRepository.prototype, "findById").mockResolvedValue({
+        id: 4, name: "Staff", email: "staff@example.test", role
+    });
     return jwt.sign({ sub: 4, name: "Staff", email: "staff@example.test", role }, process.env.JWT_SECRET!);
 }
 const endpoints = [["get", "/slots"], ["post", "/slots"], ["delete", "/slots/8"],
     ["get", "/bookings"], ["patch", "/bookings/9/status"]] as const;
 
 beforeEach(() => jest.resetAllMocks());
+afterEach(() => jest.restoreAllMocks());
 
 describe("FR5 staff API access", () => {
     it.each(endpoints)("requires authentication for %s %s", async (method, url) => {
         await request(app)[method](`/api/staff${url}`).expect(401);
     });
-    it.each(["CUSTOMER", "ADMIN"])("rejects the %s role on every staff endpoint", async (role) => {
+    it.each(["CUSTOMER", "ADMIN"] as const)("rejects the %s role on every staff endpoint", async (role) => {
         for (const [method, url] of endpoints) {
             await request(app)[method](`/api/staff${url}`).auth(token(role), { type: "bearer" }).expect(403);
         }

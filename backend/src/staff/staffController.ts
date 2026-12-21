@@ -1,6 +1,6 @@
 import { Router } from "express";
-import type { Request } from "express";
-import { requireAuth, requireRole } from "../auth/authMiddleware";
+import type { Request, RequestHandler } from "express";
+import { requireRole } from "../auth/authMiddleware";
 import { ApiError } from "../common/apiError";
 import { validateBody } from "../common/validation";
 import { slotInputSchema, staffResourceId, staffStatusSchema } from "./staffSchemas";
@@ -11,9 +11,9 @@ function staffId(req: Request): number {
     return req.auth.sub;
 }
 
-export function createStaffRouter(service: StaffService, jwtSecret: string): Router {
+export function createStaffRouter(service: StaffService, authenticate: RequestHandler): Router {
     const router = Router();
-    router.use(requireAuth(jwtSecret), requireRole("STAFF"));
+    router.use(authenticate, requireRole("STAFF"));
     router.get("/slots", async (req, res) => {
         res.json({ slots: await service.getSlots(staffId(req)) });
     });

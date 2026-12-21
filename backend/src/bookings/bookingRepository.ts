@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import type { BookingStatus } from "./bookingStatus";
-import type { Booking, BookingSelection, BookingStore, CancellationResult } from "./types";
+import type { Booking, BookingDetails, BookingSelection, BookingStore, CancellationResult } from "./types";
 
 interface BookingRecord {
     id: number;
@@ -26,8 +26,47 @@ function toBooking(row: BookingRecord): Booking {
     };
 }
 
+interface DetailRecord extends BookingRecord {
+    customer_id: number;
+    customer_name: string;
+    staff_id: number;
+    staff_name: string;
+}
+
+const detailsQuery = `
+    SELECT b.id, b.customer_id, customer.name AS customer_name, b.slot_id,
+        slot.service_id, service.name AS service_name, slot.staff_id,
+        staff.name AS staff_name, slot.start_time, slot.end_time, b.status, b.created_at
+    FROM bookings b
+    JOIN users customer ON customer.id = b.customer_id
+    JOIN availability_slots slot ON slot.id = b.slot_id
+    JOIN services service ON service.id = slot.service_id
+    JOIN users staff ON staff.id = slot.staff_id`;
+
+function toDetails(row: DetailRecord): BookingDetails {
+    return {
+        ...toBooking(row),
+        customerId: row.customer_id,
+        customerName: row.customer_name,
+        staffId: row.staff_id,
+        staffName: row.staff_name
+    };
+}
+
 export class BookingRepository implements BookingStore {
     constructor(private readonly pool: Pool) {}
+
+    async findById(id: number): Promise<BookingDetails | null> {
+        const { rows } = await this.pool.query<DetailRecord>(
+            `${detailsQuery} WHERE b.id = $1`, [id]);
+        return rows[0] ? toDetails(rows[0]) : null;
+    }
+
+    async findAll(): Promise<BookingDetails[]> {
+        const { rows } = await this.pool.query<DetailRecord>(
+            `${detailsQuery} ORDER BY slot.start_time, b.id`);
+        return rows.map(toDetails);
+    }
 
     async create(customerId: number, { serviceId, slotId }: BookingSelection): Promise<Booking | null> {
         // Share-lock eligibility rows while the unique index arbitrates concurrent inserts.

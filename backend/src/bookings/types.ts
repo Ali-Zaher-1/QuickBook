@@ -23,7 +23,16 @@ export type CancellationResult =
     | { outcome: "not_found" | "not_owner" | "invalid_status" }
     | { outcome: "cancelled"; booking: Booking };
 
+export interface BookingDetails extends Booking {
+    customerId: number;
+    customerName: string;
+    staffId: number;
+    staffName: string;
+}
+
 export interface BookingStore {
+    findById(id: number): Promise<BookingDetails | null>;
+    findAll(): Promise<BookingDetails[]>;
     create(customerId: number, selection: BookingSelection): Promise<Booking | null>;
     findByCustomer(customerId: number): Promise<Booking[]>;
     cancel(id: number, customerId: number, allowedStatuses: readonly BookingStatus[]): Promise<CancellationResult>;

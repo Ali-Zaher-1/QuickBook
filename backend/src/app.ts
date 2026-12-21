@@ -3,7 +3,8 @@ import pool from "./config/database";
 import { AuthController } from "./auth/authController";
 import { AuthRepository } from "./auth/authRepository";
 import { AuthService } from "./auth/authService";
-import { requireAuth } from "./auth/authMiddleware";
+import { AdminController } from "./admin/adminController";
+import { requireAuth, requireRole } from "./auth/authMiddleware";
 import { ApiError, errorHandler } from "./common/apiError";
 import { ServiceRepository } from "./services/serviceRepository";
 import { ServiceService } from "./services/serviceService";
@@ -39,7 +40,8 @@ app.post("/api/auth/login", (req, res, next) => {
     void authController.login(req, res, next);
 });
 
-app.get("/api/auth/me", requireAuth(jwtSecret ?? ""), (req, res, next) => {
+const authenticate = requireAuth(jwtSecret ?? "", authRepository);
+app.get("/api/auth/me", authenticate, (req, res, next) => {
     const auth = req.auth;
     if (!auth) {
         next(new Error("Authentication middleware did not attach user claims"));
@@ -71,10 +73,16 @@ app.get("/api/services/:id/slots", (req, res, next) => {
 });
 
 const bookingService = new BookingService(new BookingRepository(pool), publishBookingChanged);
-app.use("/api/bookings", createBookingRouter(bookingService, jwtSecret ?? ""));
+app.use("/api/bookings", createBookingRouter(bookingService, authenticate));
+
+const admin = new AdminController(authRepository);
+app.get("/api/admin/users", authenticate, requireRole("ADMIN"), admin.getUsers.bind(admin));
+app.get("/api/admin/bookings", authenticate, requireRole("ADMIN"), async (_req, res) => {
+    res.json({ bookings: await bookingService.getAllBookings() });
+});
 
 const staffService = new StaffService(new StaffRepository(pool), publishBookingChanged);
-app.use("/api/staff", createStaffRouter(staffService, jwtSecret ?? ""));
+app.use("/api/staff", createStaffRouter(staffService, authenticate));
 
 app.use((_req, _res, next) => {
     next(new ApiError(404, "NOT_FOUND", "API endpoint not found"));

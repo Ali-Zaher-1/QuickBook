@@ -1,12 +1,27 @@
+import type { AuthClaims } from "../auth/types";
 import { ApiError } from "../common/apiError";
 import { cancellableBookingStatuses } from "./bookingStatus";
-import type { Booking, BookingChanged, BookingSelection, BookingStore } from "./types";
+import type { Booking, BookingDetails, BookingChanged, BookingSelection, BookingStore } from "./types";
 
 export class BookingService {
     constructor(
         private readonly repository: BookingStore,
         private readonly publishChange: (change: BookingChanged) => void
     ) {}
+
+    getAllBookings(): Promise<BookingDetails[]> {
+        return this.repository.findAll();
+    }
+
+    async getBooking(id: number, user: AuthClaims): Promise<BookingDetails> {
+        const booking = await this.repository.findById(id);
+        if (!booking) throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking not found");
+        const canAccess = user.role === "ADMIN"
+            || (user.role === "CUSTOMER" && booking.customerId === user.sub)
+            || (user.role === "STAFF" && booking.staffId === user.sub);
+        if (!canAccess) throw new ApiError(403, "FORBIDDEN", "Forbidden: booking access denied");
+        return booking;
+    }
 
     async create(customerId: number, selection: BookingSelection): Promise<Booking> {
         const booking = await this.repository.create(customerId, selection);

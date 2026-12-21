@@ -1,3 +1,4 @@
+import AdminOverview from "./admin/AdminOverview";
 import ServicesPage from "./services/ServicesPage";
 import MyBookingsPage from "./bookings/MyBookingsPage";
 import StaffDashboard from "./staff/StaffDashboard";
@@ -44,7 +45,8 @@ const pagesByRole: Record<UserRole, AuthPage[]> = {
     ],
     ADMIN: [
         { id: "home", label: "Admin Home", description: "Administration overview." },
-        { id: "users", label: "User Management", description: "Administration tools are protected by your admin role." }
+        { id: "users", label: "Users", description: "View registered accounts." },
+        { id: "bookings", label: "All bookings", description: "Review appointments." }
     ]
 };
 
@@ -246,6 +248,8 @@ function App() {
                             <MyBookingsPage confirmedBookingId={confirmedBookingId} />
                         ) : loggedInUser.role === "STAFF" && currentPage.id === "schedule" ? (
                             <StaffDashboard />
+                        ) : loggedInUser.role === "ADMIN" && (currentPage.id === "users" || currentPage.id === "bookings") ? (
+                            <AdminOverview key={currentPage.id} resource={currentPage.id} />
                         ) : (
                             <>
                                 <h3>{currentPage.label}</h3>
