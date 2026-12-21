@@ -2,10 +2,11 @@ import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { ApiError } from "../common/apiError";
-import type { AuthClaims, UserRole } from "./types";
+import type { AuthClaims, AuthUser, UserRole } from "./types";
+import type { AuthRepository } from "./authRepository";
 
 const authClaimsSchema = z.object({
-    sub: z.number().int().positive(),
+    sub: z.number().int().positive().max(2147483647),
     name: z.string(),
     email: z.string().email(),
     role: z.enum(["CUSTOMER", "STAFF", "ADMIN"])
@@ -19,8 +20,8 @@ declare global {
     }
 }
 
-export function requireAuth(jwtSecret: string) {
-    return (req: Request, res: Response, next: NextFunction): void => {
+export function requireAuth(jwtSecret: string, repository: Pick<AuthRepository, "findById">) {
+    return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
         if (!jwtSecret) {
             next(new ApiError(
                 500,
@@ -36,19 +37,36 @@ export function requireAuth(jwtSecret: string) {
             return;
         }
 
+        let claims: AuthClaims;
         try {
-            const verified = authClaimsSchema.parse(jwt.verify(
+            claims = authClaimsSchema.parse(jwt.verify(
                 authorization.slice("Bearer ".length),
                 jwtSecret
             ));
-            req.auth = verified satisfies AuthClaims;
-            next();
         } catch {
             next(new ApiError(
                 401,
                 "INVALID_TOKEN",
                 "Invalid or expired access token"
             ));
+            return;
+        }
+
+        try {
+            const user: AuthUser | null = await repository.findById(claims.sub);
+            if (!user) {
+                next(new ApiError(401, "INVALID_TOKEN", "Invalid or expired access token"));
+                return;
+            }
+            req.auth = {
+                sub: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            };
+            next();
+        } catch (error) {
+            next(error);
         }
     };
 }

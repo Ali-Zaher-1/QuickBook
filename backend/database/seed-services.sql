@@ -81,119 +81,43 @@ WHERE NOT EXISTS (
 );
 
 
--- 3. Insert appointment slots.
-
-INSERT INTO availability_slots (
-    service_id,
-    staff_id,
-    start_time,
-    end_time
-)
-SELECT
-    s.id,
-    u.id,
-    data.start_time,
-    data.end_time
-FROM (
+-- 3. Use Berlin calendar days, including across daylight-saving changes.
+-- Only newly inserted slots may receive demo bookings.
+WITH examples(day_offset, service_name, starts, status) AS (
     VALUES
-        (
-            'Haircut',
-            '2026-12-10 09:00:00+01'::TIMESTAMPTZ,
-            '2026-12-10 09:30:00+01'::TIMESTAMPTZ
-        ),
-        (
-            'Haircut',
-            '2026-12-10 09:30:00+01'::TIMESTAMPTZ,
-            '2026-12-10 10:00:00+01'::TIMESTAMPTZ
-        ),
-        (
-            'Haircut',
-            '2026-12-10 10:00:00+01'::TIMESTAMPTZ,
-            '2026-12-10 10:30:00+01'::TIMESTAMPTZ
-        ),
-        (
-            'Haircut',
-            '2026-12-10 10:30:00+01'::TIMESTAMPTZ,
-            '2026-12-10 11:00:00+01'::TIMESTAMPTZ
-        ),
-        (
-            'Haircut',
-            '2026-12-10 11:00:00+01'::TIMESTAMPTZ,
-            '2026-12-10 11:30:00+01'::TIMESTAMPTZ
-        ),
-        (
-            'Haircut',
-            '2026-12-10 11:30:00+01'::TIMESTAMPTZ,
-            '2026-12-10 12:00:00+01'::TIMESTAMPTZ
-        ),
-        (
-            'Beard Trim',
-            '2026-12-10 12:00:00+01'::TIMESTAMPTZ,
-            '2026-12-10 12:15:00+01'::TIMESTAMPTZ
-        ),
-        (
-            'Haircut',
-            '2026-12-11 09:00:00+01'::TIMESTAMPTZ,
-            '2026-12-11 09:30:00+01'::TIMESTAMPTZ
-        )
-) AS data (
-    service_name,
-    start_time,
-    end_time
+        (7, 'Haircut',    TIME '09:00', NULL),
+        (7, 'Haircut',    TIME '09:30', 'PENDING'),
+        (7, 'Haircut',    TIME '10:00', 'CONFIRMED'),
+        (-1,'Haircut',    TIME '10:30', 'COMPLETED'),
+        (7, 'Haircut',    TIME '11:00', 'CANCELLED'),
+        (7, 'Haircut',    TIME '11:30', NULL),
+        (7, 'Beard Trim', TIME '12:00', NULL),
+        (8, 'Haircut',    TIME '09:00', NULL)
+), demo AS (
+    SELECT s.id AS service_id, u.id AS staff_id,
+           (CURRENT_DATE + e.day_offset + e.starts) AT TIME ZONE 'Europe/Berlin' AS start_time,
+           make_interval(mins => s.duration_minutes) AS duration, e.status
+    FROM examples e
+    JOIN services s ON s.name = e.service_name
+    JOIN users u ON u.email = 'staff@quickbook.test' AND u.role = 'STAFF'
+), added AS (
+    INSERT INTO availability_slots (service_id, staff_id, start_time, end_time)
+    SELECT d.service_id, d.staff_id, d.start_time, d.start_time + d.duration
+    FROM demo d
+    WHERE NOT EXISTS (
+        SELECT 1 FROM availability_slots a
+        WHERE a.staff_id = d.staff_id AND a.start_time < d.start_time + d.duration
+          AND a.end_time > d.start_time
+    )
+    ON CONFLICT (staff_id, start_time) DO NOTHING
+    RETURNING id, service_id, staff_id, start_time
 )
-JOIN services s
-    ON s.name = data.service_name
-JOIN users u
-    ON u.email = 'staff@quickbook.test'
-    AND u.role = 'STAFF'
-ON CONFLICT (staff_id, start_time) DO NOTHING;
+INSERT INTO bookings (customer_id, slot_id, status)
+SELECT customer.id, a.id, d.status
+FROM added a
+JOIN demo d USING (service_id, staff_id, start_time)
+JOIN users customer ON customer.email = 'customer@quickbook.test' AND customer.role = 'CUSTOMER'
+WHERE d.status IS NOT NULL;
 
-
--- 4. Insert bookings for availability testing.
-
-INSERT INTO bookings (
-    customer_id,
-    slot_id,
-    status
-)
-SELECT
-    customer.id,
-    slot.id,
-    data.status
-FROM (
-    VALUES
-        (
-            '2026-12-10 09:30:00+01'::TIMESTAMPTZ,
-            'PENDING'
-        ),
-        (
-            '2026-12-10 10:00:00+01'::TIMESTAMPTZ,
-            'CONFIRMED'
-        ),
-        (
-            '2026-12-10 10:30:00+01'::TIMESTAMPTZ,
-            'COMPLETED'
-        ),
-        (
-            '2026-12-10 11:00:00+01'::TIMESTAMPTZ,
-            'CANCELLED'
-        )
-) AS data (start_time, status)
-JOIN availability_slots slot
-    ON slot.start_time = data.start_time
-JOIN services s
-    ON s.id = slot.service_id
-    AND s.name = 'Haircut'
-JOIN users staff
-    ON staff.id = slot.staff_id
-    AND staff.email = 'staff@quickbook.test'
-JOIN users customer
-    ON customer.email = 'customer@quickbook.test'
-    AND customer.role = 'CUSTOMER'
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM bookings b
-    WHERE b.slot_id = slot.id
-);
-
+SELECT CURRENT_DATE + 7 AS demo_berlin_date;
 COMMIT;

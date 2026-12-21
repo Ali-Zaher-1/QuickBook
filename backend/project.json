@@ -1,0 +1,16 @@
+{
+  "name": "backend",
+  "sourceRoot": "backend/src",
+  "projectType": "application",
+  "tags": [
+    "layer:api"
+  ],
+  "targets": {
+    "build": {
+      "command": "npm --prefix backend run build"
+    },
+    "boundaries": {
+      "command": "eslint --config eslint.boundaries.cjs backend/src"
+    }
+  }
+}

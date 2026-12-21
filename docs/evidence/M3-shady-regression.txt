@@ -1,0 +1,84 @@
+M3 Member 4 final regression, PostgreSQL 17.12, disposable local database
+
+Focused new DB suite:
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/integration/staffNotifications.database.test.ts
+
+PASS tests/integration/staffNotifications.database.test.ts
+  FR5/NFR4 real database booking notification flow
+    ✓ M3-NOTIFY-01: an SMTP failure leaves the booking committed; assigned staff can update it (102 ms)
+    ✓ M3-NOTIFY-02: flag off suppresses mail, not booking or staff actions (18 ms)
+    ✓ M3-NOTIFY-02: flag undefined suppresses mail, not booking or staff actions (14 ms)
+    ✓ M3-NOTIFY-02: flag unknown suppresses mail, not booking or staff actions (14 ms)
+    ✓ M3-NOTIFY-03: ON delivery is deduplicated and never blocks the HTTP response (10 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        0.883 s, estimated 2 s
+Ran all test suites within paths "tests/integration/staffNotifications.database.test.ts".
+
+Full standard suite (booking database URL set):
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> backend@1.0.0 test
+> jest --runInBand
+
+PASS tests/integration/bookings.test.ts
+PASS tests/integration/availability.test.ts
+PASS tests/integration/security.test.ts
+PASS tests/integration/auth.test.ts
+PASS tests/unit/serviceService.test.ts
+PASS tests/integration/services.test.ts
+PASS tests/unit/authMiddleware.test.ts
+PASS tests/unit/authService.test.ts
+PASS tests/unit/bookingStatus.test.ts
+PASS tests/integration/health.test.ts
+PASS tests/integration/staff.test.ts
+PASS tests/unit/notifications.test.ts
+PASS tests/integration/notificationPatterns.test.ts
+
+Test Suites: 13 passed, 13 total
+Tests:       173 passed, 173 total
+Snapshots:   0 total
+Time:        3.464 s
+Ran all test suites.
+
+Full database suite (staff database URL and services test configuration set):
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> backend@1.0.0 test:db
+> node -e "process.env.RUN_DB_TESTS = '1'; require('jest').run(['--runInBand'])"
+
+PASS tests/integration/services.database.test.ts
+  ● Console
+
+    console.error
+      ◇ injected env (5) from .env.test
+
+      193 |
+      194 |         // Load only the dedicated test configuration.
+    > 195 |         const environment = config({
+          |                                   ^
+      196 |             path: ".env.test",
+      197 |             override: true
+      198 |         });
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Y (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.<anonymous> (tests/integration/services.database.test.ts:195:35)
+
+PASS tests/integration/staff.database.test.ts
+PASS tests/integration/staffNotifications.database.test.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       29 passed, 29 total
+Snapshots:   0 total
+Time:        1.222 s
+Ran all test suites.
+
+Cleanup observed: generated schemas []; fixture counts users=0, services=0, bookings=0, slots=0.
+Backend source/test TypeScript checks and compilation passed. Frontend production build and lint passed.

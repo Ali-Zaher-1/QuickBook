@@ -1,0 +1,78 @@
+name: QuickBook backend
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main, "feature/m3-testing-ci"]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: quickbook_test_app
+          POSTGRES_DB: quickbook_test
+          POSTGRES_PASSWORD: ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U quickbook_test_app -d quickbook_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      QUICKBOOK_BOOKINGS_TEST_DATABASE_URL: postgresql://quickbook_test_app:ci_only@127.0.0.1:5432/quickbook_test
+      QUICKBOOK_STAFF_TEST_DATABASE_URL: postgresql://quickbook_test_app:ci_only@127.0.0.1:5432/quickbook_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:typecheck
+      - run: npm run build
+      - name: Prepare disposable PostgreSQL database
+        run: |
+          psql "$QUICKBOOK_BOOKINGS_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql
+          cat > .env.test <<'CONFIG'
+          TEST_DB_HOST=127.0.0.1
+          TEST_DB_PORT=5432
+          TEST_DB_NAME=quickbook_test
+          TEST_DB_USER=quickbook_test_app
+          TEST_DB_PASSWORD=ci_only
+          CONFIG
+      - name: Standard suite including customer journey
+        run: npm test
+      - name: Services and staff PostgreSQL suites
+        run: npm run test:db
+      - name: Verify future demo slots and repeatable seeding in a separate schema
+        run: psql "$QUICKBOOK_BOOKINGS_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/demo-seed.sql
+
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run boundaries
+      - run: docker build -t quickbook:ci .

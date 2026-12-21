@@ -1,0 +1,792 @@
+openapi: 3.0.3
+info:
+  title: QuickBook API
+  version: 1.0.0
+servers:
+- url: /api
+paths:
+  /health:
+    get:
+      summary: Check API health
+      description: Public
+      responses:
+        '200':
+          description: Check API health
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+        '500':
+          $ref: '#/components/responses/E500'
+  /auth/login:
+    post:
+      summary: Sign in
+      description: Public
+      responses:
+        '200':
+          description: Sign in
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - user
+                - token
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  token:
+                    type: string
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '500':
+          $ref: '#/components/responses/E500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 1
+  /auth/me:
+    get:
+      summary: Read current profile
+      description: Any authenticated user
+      responses:
+        '200':
+          description: Read current profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - user
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/E401'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+  /services:
+    get:
+      summary: List active services
+      description: Public
+      responses:
+        '200':
+          description: List active services
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - services
+                properties:
+                  services:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Service'
+        '500':
+          $ref: '#/components/responses/E500'
+  /services/{id}/slots:
+    get:
+      summary: List free future slots in time order
+      description: Public
+      responses:
+        '200':
+          description: List free future slots in time order
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - slots
+                properties:
+                  slots:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Slot'
+        '400':
+          $ref: '#/components/responses/E400'
+        '404':
+          $ref: '#/components/responses/E404'
+        '500':
+          $ref: '#/components/responses/E500'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: date
+        description: Calendar day in Europe/Berlin, years 0001 through 9999
+        required: true
+        schema:
+          type: string
+          format: date
+  /bookings:
+    post:
+      summary: Reserve a free slot
+      description: CUSTOMER
+      responses:
+        '201':
+          description: Reserve a free slot
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - booking
+                properties:
+                  booking:
+                    $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - serviceId
+              - slotId
+              properties:
+                serviceId:
+                  $ref: '#/components/schemas/Id'
+                slotId:
+                  $ref: '#/components/schemas/Id'
+              additionalProperties: false
+  /bookings/me:
+    get:
+      summary: List own bookings
+      description: CUSTOMER
+      responses:
+        '200':
+          description: List own bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - bookings
+                properties:
+                  bookings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Booking'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+  /bookings/{id}:
+    get:
+      summary: Read booking details
+      description: Owning CUSTOMER, assigned STAFF or ADMIN
+      responses:
+        '200':
+          description: Read booking details
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - booking
+                properties:
+                  booking:
+                    $ref: '#/components/schemas/Details'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /bookings/{id}/cancel:
+    patch:
+      summary: Cancel a pending or confirmed booking
+      description: Owning CUSTOMER
+      responses:
+        '200':
+          description: Cancel a pending or confirmed booking
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - booking
+                properties:
+                  booking:
+                    $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /admin/users:
+    get:
+      summary: List users
+      description: ADMIN
+      responses:
+        '200':
+          description: List users
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - users
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+  /admin/bookings:
+    get:
+      summary: List all bookings
+      description: ADMIN
+      responses:
+        '200':
+          description: List all bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - bookings
+                properties:
+                  bookings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Details'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+  /staff/slots:
+    get:
+      summary: List own schedule
+      description: STAFF
+      responses:
+        '200':
+          description: List own schedule
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - slots
+                properties:
+                  slots:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StaffSlot'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+    post:
+      summary: Add a future slot matching service duration
+      description: STAFF
+      responses:
+        '201':
+          description: Add a future slot matching service duration
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - slot
+                properties:
+                  slot:
+                    $ref: '#/components/schemas/StaffSlot'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - serviceId
+              - startTime
+              - endTime
+              properties:
+                serviceId:
+                  $ref: '#/components/schemas/Id'
+                startTime:
+                  type: string
+                  format: date-time
+                endTime:
+                  type: string
+                  format: date-time
+              additionalProperties: false
+  /staff/slots/{id}:
+    delete:
+      summary: Remove a slot without booking history
+      description: Owning STAFF
+      responses:
+        '204':
+          description: Remove a slot without booking history
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /staff/bookings:
+    get:
+      summary: List assigned bookings
+      description: STAFF
+      responses:
+        '200':
+          description: List assigned bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - bookings
+                properties:
+                  bookings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Assigned'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+  /staff/bookings/{id}/status:
+    patch:
+      summary: Confirm a pending booking or complete a confirmed booking
+      description: Assigned STAFF
+      responses:
+        '200':
+          description: Confirm a pending booking or complete a confirmed booking
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - booking
+                properties:
+                  booking:
+                    $ref: '#/components/schemas/Assigned'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '500':
+          $ref: '#/components/responses/E500'
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - CONFIRMED
+                  - COMPLETED
+              additionalProperties: false
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Id:
+      type: integer
+      minimum: 1
+      maximum: 2147483647
+    User:
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - role
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - STAFF
+          - CUSTOMER
+    Service:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - durationMinutes
+      - price
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+        description:
+          type: string
+        durationMinutes:
+          type: integer
+        price:
+          type: number
+    Slot:
+      type: object
+      required:
+      - id
+      - serviceId
+      - startTime
+      - endTime
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        serviceId:
+          $ref: '#/components/schemas/Id'
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+    StaffSlot:
+      type: object
+      required:
+      - id
+      - serviceId
+      - startTime
+      - endTime
+      - serviceName
+      - isReserved
+      - hasBookings
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        serviceId:
+          $ref: '#/components/schemas/Id'
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        serviceName:
+          type: string
+        isReserved:
+          type: boolean
+        hasBookings:
+          type: boolean
+    Booking:
+      type: object
+      required:
+      - id
+      - serviceId
+      - startTime
+      - endTime
+      - slotId
+      - serviceName
+      - status
+      - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        serviceId:
+          $ref: '#/components/schemas/Id'
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        slotId:
+          $ref: '#/components/schemas/Id'
+        serviceName:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - CANCELLED
+          - COMPLETED
+        createdAt:
+          type: string
+          format: date-time
+    Assigned:
+      type: object
+      required:
+      - id
+      - serviceId
+      - startTime
+      - endTime
+      - slotId
+      - serviceName
+      - status
+      - createdAt
+      - customerId
+      - customerName
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        serviceId:
+          $ref: '#/components/schemas/Id'
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        slotId:
+          $ref: '#/components/schemas/Id'
+        serviceName:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - CANCELLED
+          - COMPLETED
+        createdAt:
+          type: string
+          format: date-time
+        customerId:
+          $ref: '#/components/schemas/Id'
+        customerName:
+          type: string
+    Details:
+      type: object
+      required:
+      - id
+      - serviceId
+      - startTime
+      - endTime
+      - slotId
+      - serviceName
+      - status
+      - createdAt
+      - customerId
+      - customerName
+      - staffId
+      - staffName
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        serviceId:
+          $ref: '#/components/schemas/Id'
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        slotId:
+          $ref: '#/components/schemas/Id'
+        serviceName:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - CANCELLED
+          - COMPLETED
+        createdAt:
+          type: string
+          format: date-time
+        customerId:
+          $ref: '#/components/schemas/Id'
+        customerName:
+          type: string
+        staffId:
+          $ref: '#/components/schemas/Id'
+        staffName:
+          type: string
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}
+  responses:
+    E400:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E401:
+      description: Missing or invalid credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E403:
+      description: Role or ownership denied
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E404:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E409:
+      description: Conflicting reservation, slot or transition
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E500:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

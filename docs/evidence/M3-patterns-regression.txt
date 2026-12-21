@@ -1,0 +1,31 @@
+> backend@1.0.0 typecheck
+> tsc --noEmit
+> backend@1.0.0 test:typecheck
+> tsc --project tsconfig.test.json
+> backend@1.0.0 build
+> tsc
+> backend@1.0.0 test
+> jest --runInBand
+PASS tests/integration/notificationPatterns.test.ts
+PASS tests/integration/bookings.test.ts
+PASS tests/integration/auth.test.ts
+PASS tests/unit/authService.test.ts
+PASS tests/integration/services.test.ts
+PASS tests/integration/staff.test.ts
+PASS tests/integration/security.test.ts
+PASS tests/integration/availability.test.ts
+PASS tests/integration/health.test.ts
+PASS tests/unit/authMiddleware.test.ts
+PASS tests/unit/notifications.test.ts
+PASS tests/unit/serviceService.test.ts
+PASS tests/unit/bookingStatus.test.ts
+Test Suites: 13 passed, 13 total
+Tests:       168 passed, 168 total
+Time:        3.45 s, estimated 4 s
+> backend@1.0.0 test:db
+> node -e "process.env.RUN_DB_TESTS = '1'; require('jest').run(['--runInBand'])"
+PASS tests/integration/staff.database.test.ts
+PASS tests/integration/services.database.test.ts
+Test Suites: 2 passed, 2 total
+Tests:       24 passed, 24 total
+Time:        0.847 s, estimated 1 s
