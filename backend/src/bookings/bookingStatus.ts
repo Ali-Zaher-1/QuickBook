@@ -13,3 +13,7 @@ export function canTransitionBooking(from: BookingStatus, to: BookingStatus): bo
 
 export const cancellableBookingStatuses = (Object.keys(transitions) as BookingStatus[])
     .filter((status) => canTransitionBooking(status, "CANCELLED"));
+
+export function allowedSources(to: BookingStatus): BookingStatus[] {
+    return (Object.keys(transitions) as BookingStatus[]).filter(from => canTransitionBooking(from, to));
+}
