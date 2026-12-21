@@ -1,0 +1,15 @@
+M3 Member 4 TDD REFACTOR — command: npm test -- --runTestsByPath tests/unit/notifications.test.ts tests/integration/notificationPatterns.test.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/unit/notifications.test.ts tests/integration/notificationPatterns.test.ts
+
+PASS tests/unit/notifications.test.ts
+PASS tests/integration/notificationPatterns.test.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       36 passed, 36 total
+Snapshots:   0 total
+Time:        0.751 s, estimated 1 s
+Ran all test suites within paths "tests/unit/notifications.test.ts", "tests/integration/notificationPatterns.test.ts".
