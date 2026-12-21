@@ -1,37 +1,39 @@
 offline.log:PASS tests/integration/bookings.test.ts
 offline.log:PASS tests/integration/auth.test.ts
 offline.log:PASS tests/unit/authService.test.ts
+offline.log:PASS tests/integration/security.test.ts
+offline.log:PASS tests/unit/notifications.test.ts
 offline.log:PASS tests/integration/staff.test.ts
 offline.log:PASS tests/integration/availability.test.ts
-offline.log:PASS tests/integration/security.test.ts
 offline.log:PASS tests/integration/health.test.ts
-offline.log:PASS tests/unit/authMiddleware.test.ts
 offline.log:PASS tests/integration/services.test.ts
-offline.log:PASS tests/unit/notifications.test.ts
+offline.log:PASS tests/unit/authMiddleware.test.ts
 offline.log:PASS tests/unit/serviceService.test.ts
 offline.log:PASS tests/integration/notificationPatterns.test.ts
 offline.log:PASS tests/unit/bookingStatus.test.ts
 offline.log:Test Suites: 13 passed, 13 total
-offline.log:Tests:       17 skipped, 156 passed, 173 total
+offline.log:Tests:       17 skipped, 160 passed, 177 total
 livetest.log:Standard including booking database tests
 livetest.log:PASS tests/integration/auth.test.ts
 livetest.log:PASS tests/integration/bookings.test.ts
 livetest.log:PASS tests/unit/authService.test.ts
-livetest.log:PASS tests/unit/notifications.test.ts
 livetest.log:PASS tests/integration/staff.test.ts
 livetest.log:PASS tests/integration/availability.test.ts
+livetest.log:PASS tests/unit/notifications.test.ts
 livetest.log:PASS tests/integration/security.test.ts
 livetest.log:PASS tests/unit/authMiddleware.test.ts
 livetest.log:PASS tests/integration/services.test.ts
 livetest.log:PASS tests/integration/health.test.ts
 livetest.log:PASS tests/unit/serviceService.test.ts
-livetest.log:PASS tests/integration/notificationPatterns.test.ts
 livetest.log:PASS tests/unit/bookingStatus.test.ts
+livetest.log:PASS tests/integration/notificationPatterns.test.ts
 livetest.log:Test Suites: 13 passed, 13 total
-livetest.log:Tests:       173 passed, 173 total
+livetest.log:Tests:       177 passed, 177 total
 livetest.log:Services and staff database suites
 livetest.log:PASS tests/integration/staffNotifications.database.test.ts
 livetest.log:PASS tests/integration/services.database.test.ts
 livetest.log:PASS tests/integration/staff.database.test.ts
 livetest.log:Test Suites: 3 passed, 3 total
 livetest.log:Tests:       29 passed, 29 total
+PASS successful booking reference survives a failed history request
+PASS booking UI, occupied slot hidden and cancelled slot available

@@ -56,6 +56,24 @@ async function exercise(page, origin, date) {
     await button("Cancel booking #2").click();
     await page.getByText("Booking #2 cancelled.", { exact: true }).waitFor();
     assert.equal(await banner.count(), 0);
+
+    // Keep the reservation real. Only the subsequent history read fails.
+    await showSlots();
+    await slot.click();
+    await page.route("**/api/bookings/me", route => route.fulfill({
+        status: 500, json: { error: { code: "INTERNAL_SERVER_ERROR", message: "History unavailable" } }
+    }));
+    const created = page.waitForResponse(response =>
+        response.url() === origin + "/api/bookings" && response.request().method() === "POST");
+    await button("Book appointment").click();
+    const response = await created;
+    assert.equal(response.status(), 201);
+    const { booking } = await response.json();
+    await page.getByRole("alert").filter({ hasText: "History unavailable" }).waitFor();
+    await page.getByText("Appointment booked. Your reference is #" + booking.id + ".", {
+        exact: true
+    }).waitFor();
+    console.log("PASS successful booking reference survives a failed history request");
 }
 
 async function run() {

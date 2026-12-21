@@ -54,7 +54,13 @@ This cycle covers the shared source lookup. Booking CRUD and concurrency checks 
 
 Following [M2 feedback](M2-feedback.md), the standard run with PostgreSQL had 177 passes
 in 13 suites with zero skips. The focused 36 are included in 177. Browser checks run separately.
-The historical M3 totals in the earlier report refer to the earlier build.
+The separate database suites add 29 passes, for 206 distinct backend tests.
 
 Codex assisted with the State refactor, UI correction, automated tests, local verification,
 manual procedures and documentation. Independent peer review and individual rehearsal remain human tasks.
+
+## Confirmation regression (US02 and US03)
+
+A successful POST establishes the booking reference. A later history error should leave that reference visible alongside the error. A matching CANCELLED record clears the confirmation. The browser test makes a third real reservation, returns HTTP 500 only for the history read and verifies the reference from the actual 201 response.
+
+ChatGPT assisted with this fix and reran the journey using bundled Chromium in place of Edge. The immediate cancellation and failed history checks both passed. Browser checks are separate from Jest.

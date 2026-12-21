@@ -6,12 +6,12 @@ The evaluator saw 128 passes and 16 skips. These add up to the **144 discovered 
 
 | Execution | M2 recorded | M3 release run |
 |---|---:|---:|
-| Standard without booking database | 128 passed, 16 skipped | 156 passed, 17 skipped |
-| Same standard suite with booking database | 144 passed | 173 passed |
+| Standard without booking database | 128 passed, 16 skipped | 160 passed, 17 skipped |
+| Same standard suite with booking database | 144 passed | 177 passed |
 | Separate services.database.test.ts | 7 passed | 8 passed |
 | Separate staff.database.test.ts | 16 passed | 16 passed |
 | Separate staffNotifications.database.test.ts | Added in M3 | 5 passed |
-| Unique passes with PostgreSQL | 144 + 7 + 16 = 167 | 173 + 8 + 16 + 5 = 202 |
+| Unique passes with PostgreSQL | 144 + 7 + 16 = 167 | 177 + 8 + 16 + 5 = 206 |
 
 M2 numbers are historical. The M3 columns are from fresh runs. Do not add the first two rows together. SQL seed checks, browser observations and load requests are separate.
 

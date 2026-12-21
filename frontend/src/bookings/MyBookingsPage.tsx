@@ -68,10 +68,15 @@ export default function MyBookingsPage({ confirmedBookingId }: MyBookingsPagePro
         }
     }
 
+    // Creation succeeds independently of the subsequent history request.
+    const showConfirmation = confirmedBookingId !== null && !bookings.some(
+        booking => booking.id === confirmedBookingId && booking.status === "CANCELLED"
+    );
+
     return (
         <section>
             <h3>My Bookings</h3>
-            {bookings.some(booking => booking.id === confirmedBookingId && booking.status !== "CANCELLED") && (
+            {showConfirmation && (
                 <p className="booking-message" role="status">
                     Appointment booked. Your reference is #{confirmedBookingId}.
                 </p>

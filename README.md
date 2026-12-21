@@ -1,7 +1,7 @@
 # QuickBook - Service Booking Platform
 
 [M2 feedback, live database tests, SMTP demo and programming styles](docs/M2-feedback.md) · [M3 team walkthrough](docs/M3-release.md)
-Current release verification covers 202 distinct backend tests with PostgreSQL (173 standard plus 29 dedicated database cases). See [both live commands](docs/M2-feedback.md) and [the run summaries](docs/evidence/M3-live-tests.txt).
+Current release verification covers 206 distinct backend tests with PostgreSQL (177 standard plus 29 dedicated database cases). See [both live commands](docs/M2-feedback.md) and [the run summaries](docs/evidence/M3-live-tests.txt).
 
 
 
