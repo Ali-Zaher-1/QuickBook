@@ -1,0 +1,7 @@
+{
+  "url": "http://127.0.0.1:3011/api/services/3/slots?date=2028-02-29",
+  "status": 200,
+  "body": {
+    "slots": []
+  }
+}
