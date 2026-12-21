@@ -33,13 +33,17 @@ export class ServiceRepository
         serviceId: number
     ): Promise<ServiceAvailabilityRecord | null> {
         const result =
-            await this.pool.query<ServiceAvailabilityRecord>(`
+            await this.pool.query<ServiceAvailabilityRecord>({
+                ...(process.env.QUICKBOOK_PREPARED_QUERIES === "true" ? { name: "quickbook-service-active-v1" } : {}),
+                text: `
                 SELECT
                     id,
                     is_active
                 FROM services
                 WHERE id = $1
-            `, [serviceId]);
+            `,
+                values: [serviceId]
+            });
 
         return result.rows[0] ?? null;
     }
@@ -49,7 +53,9 @@ export class ServiceRepository
         date: string
     ): Promise<AvailabilitySlotRecord[]> {
         const result =
-            await this.pool.query<AvailabilitySlotRecord>(`
+            await this.pool.query<AvailabilitySlotRecord>({
+                ...(process.env.QUICKBOOK_PREPARED_QUERIES === "true" ? { name: "quickbook-available-slots-v1" } : {}),
+                text: `
                 SELECT
                     s.id,
                     s.service_id,
@@ -73,7 +79,9 @@ export class ServiceRepository
                             AND b.status <> 'CANCELLED'
                     )
                 ORDER BY s.start_time, s.id
-            `, [serviceId, date]);
+            `,
+                values: [serviceId, date]
+            });
 
         return result.rows;
     }

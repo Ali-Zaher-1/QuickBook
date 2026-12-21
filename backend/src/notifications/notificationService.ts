@@ -19,7 +19,26 @@ export class BookingEmailService {
     constructor(private readonly recipients: RecipientStore, private readonly sender: EmailSender,
         private readonly enabled: () => boolean) {}
 
-    async deliver({ customerId, booking }: BookingChanged): Promise<void> {
+    // A booking never enters the same status twice. Keep only successful sends.
+    private readonly sent = new Set<string>();
+    private readonly pending = new Map<string, Promise<void>>();
+
+    async deliver(change: BookingChanged): Promise<void> {
+        const key = [change.customerId, change.booking.id, change.booking.status].join(":");
+        if (this.sent.has(key)) return;
+        const existing = this.pending.get(key);
+        if (existing) return existing;
+
+        const delivery = this.sendOnce(change, key);
+        this.pending.set(key, delivery);
+        try {
+            await delivery;
+        } finally {
+            this.pending.delete(key);
+        }
+    }
+
+    private async sendOnce({ customerId, booking }: BookingChanged, key: string): Promise<void> {
         if (!this.enabled()) return;
         const customer = await this.recipients.findCustomer(customerId);
         // Check again after I/O: turning the flag off also suppresses queued messages.
@@ -33,5 +52,10 @@ export class BookingEmailService {
             text: `Hello ${customer.name},\n\nYour ${booking.serviceName} booking #${booking.id} is now ${booking.status}.\n` +
                 `Appointment: ${appointment} (Europe/Berlin).\n\nQuickBook`
         });
+        this.sent.add(key);
+        if (this.sent.size > 10000) {
+            const oldest = this.sent.values().next();
+            if (!oldest.done) this.sent.delete(oldest.value);
+        }
     }
 }

@@ -19,7 +19,7 @@ A staff member confirms a haircut. The booking is saved, then the staff service 
 
 **Why it fits.** A second listener can observe updates without changing booking logic. Turning email off leaves publication intact. Scheduling and the queue provide asynchronous behavior. Subscription and removal are what make this Observer.
 
-**Trade-off.** Dispatch and the queue live in memory. An abrupt exit can lose pending email. A repeated event can send twice. The worker logs delivery failures and continues without retrying or undoing the booking. Starting the same worker twice avoids duplicate subscriptions but does not deduplicate messages.
+**Trade-off.** Dispatch and the queue live in memory. An abrupt exit can lose pending email. The email service coalesces concurrent copies and remembers the last 10,000 successful customer/booking/status combinations. Restarts, eviction or multiple processes can allow duplicates. The worker logs delivery failures and continues without retrying or undoing the booking. Starting the same worker twice avoids duplicate subscriptions.
 
 ## Adapter · structural pattern
 

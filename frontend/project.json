@@ -1,0 +1,16 @@
+{
+  "name": "frontend",
+  "sourceRoot": "frontend/src",
+  "projectType": "application",
+  "tags": [
+    "layer:ui"
+  ],
+  "targets": {
+    "build": {
+      "command": "npm --prefix frontend run build"
+    },
+    "boundaries": {
+      "command": "eslint --config eslint.boundaries.cjs frontend/src"
+    }
+  }
+}

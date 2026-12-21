@@ -1,3 +1,4 @@
+import path from "node:path";
 import express from "express";
 import pool from "./config/database";
 import { AuthController } from "./auth/authController";
@@ -20,6 +21,11 @@ import { StaffService } from "./staff/staffService";
 const app = express();
 
 app.use(express.json());
+
+// Opt-in single-origin deployment of the compiled Vite application.
+if (process.env.QUICKBOOK_SERVE_UI === "true") {
+    app.use(express.static(path.resolve(__dirname, "../../frontend/dist"), { index: "index.html" }));
+}
 
 app.get("/api/health", (_req, res) => {
     res.status(200).json({
