@@ -1,0 +1,28 @@
+Local inbox ready. Open http://localhost:3000 when the API starts.
+Database connected successfully
+QuickBook API running on port 3000
+Booked #34
+Cancelled #34
+
+LOCAL SMTP RECEIVED
+To: customer@quickbook.test
+Subject: QuickBook booking #34: PENDING
+Hello Demo Customer,
+
+Your Haircut booking #34 is now PENDING.
+Appointment: Monday, 28 December 2026 at 09:00 (Europe/Berlin).
+
+QuickBook
+
+
+LOCAL SMTP RECEIVED
+To: customer@quickbook.test
+Subject: QuickBook booking #34: CANCELLED
+Hello Demo Customer,
+
+Your Haircut booking #34 is now CANCELLED.
+Appointment: Monday, 28 December 2026 at 09:00 (Europe/Berlin).
+
+QuickBook
+
+Admin Users and All bookings verified

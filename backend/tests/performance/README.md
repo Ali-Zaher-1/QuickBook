@@ -72,7 +72,7 @@ npm start
 In a separate terminal, from the backend directory:
 
 ```bash
-node tests/performance/availability-load.mjs 2026-12-10
+node tests/performance/availability-load.mjs
 ```
 
 Repeat the command sequentially to reproduce the measurements.

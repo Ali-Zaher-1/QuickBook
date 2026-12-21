@@ -63,7 +63,7 @@ The earlier separate unit and mocked HTTP run passed 32 of 32 tests (1.387 s). T
 npm test -- --runTestsByPath tests/unit/serviceService.test.ts tests/integration/services.test.ts tests/integration/availability.test.ts
 ~~~
 
-Manual browser check pending. Record the date, observed results and any failed case IDs after execution.
+See [recorded observations and the separate browser replay](FR2-FR3-manual-tests.md), especially TC-05 for cancellation and rebooking.
 
 ChatGPT assisted with decision table preparation and the additional regression case.
 

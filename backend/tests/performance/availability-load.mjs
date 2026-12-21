@@ -20,7 +20,13 @@ const TARGET_MS = 1000;
 const REQUIRED_PERCENTAGE = 95;
 const TIMEOUT_MS = 10000;
 
-const testDate = process.argv[2] ?? "2026-12-10";
+// Match the development seed on the day it is run, even across DST.
+const berlinDay = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit"
+}).format(new Date());
+const demoDay = new Date(berlinDay + "T00:00:00Z");
+demoDay.setUTCDate(demoDay.getUTCDate() + 7);
+const testDate = process.argv[2] ?? demoDay.toISOString().slice(0, 10);
 
 async function getActiveServices() {
     const response = await fetch(

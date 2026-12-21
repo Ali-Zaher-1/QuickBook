@@ -1,0 +1,55 @@
+[ { slots: '8', future: '7' } ]
+◇ injected env (14) from .env
+[ { d: '2026-12-28', slots: 8, bookings: 4 } ]
+Database connected successfully
+QuickBook API running on port 3000
+NFR3 Availability Load Test
+Executed at: 2026-12-21T16:24:48.387Z
+Node.js version: v24.24.0
+Services: [ 'Beard Trim', 'Haircut' ]
+Appointment date: 2026-12-28
+Preflight passed.
+Starting 50 concurrent users...
+┌─────────────────────┬──────────────┐
+│ (index)             │ Values       │
+├─────────────────────┼──────────────┤
+│ Test ID             │ 'NFR3-T01'   │
+│ Test date           │ '2026-12-28' │
+│ Concurrent users    │ 50           │
+│ Requests per user   │ 20           │
+│ Total requests      │ 1000         │
+│ Successful requests │ 1000         │
+│ Failed requests     │ 0            │
+│ Minimum (ms)        │ '1.95'       │
+│ Average (ms)        │ '22.45'      │
+│ Median (ms)         │ '18.75'      │
+│ P95 (ms)            │ '56.31'      │
+│ Maximum (ms)        │ '84.97'      │
+│ Within 1000 ms      │ 1000         │
+│ Within target (%)   │ '100.00'     │
+│ Total duration (s)  │ '0.47'       │
+│ Requests per second │ '2142.20'    │
+│ NFR3 result         │ 'PASS'       │
+└─────────────────────┴──────────────┘
+Production UI verified
+PASS tests/integration/bookings.test.ts
+PASS tests/unit/notifications.test.ts
+PASS tests/integration/availability.test.ts
+PASS tests/integration/security.test.ts
+PASS tests/integration/staff.test.ts
+PASS tests/integration/auth.test.ts
+PASS tests/unit/serviceService.test.ts
+PASS tests/integration/services.test.ts
+PASS tests/integration/notificationPatterns.test.ts
+PASS tests/unit/authMiddleware.test.ts
+PASS tests/unit/authService.test.ts
+PASS tests/unit/bookingStatus.test.ts
+PASS tests/integration/health.test.ts
+Test Suites: 13 passed, 13 total
+Tests:       171 passed, 171 total
+Time:        3.959 s
+PASS tests/integration/services.database.test.ts
+PASS tests/integration/staff.database.test.ts
+Test Suites: 2 passed, 2 total
+Tests:       24 passed, 24 total
+Time:        1.032 s
