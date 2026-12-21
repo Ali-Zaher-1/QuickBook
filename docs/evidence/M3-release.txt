@@ -1,0 +1,56 @@
+[ { slots: '8', future: '7' } ]
+◇ injected env (14) from .env
+[ { d: '2026-12-28', slots: 8, bookings: 4 } ]
+NFR3 Availability Load Test
+Executed at: 2026-12-21T20:22:48.883Z
+Node.js version: v24.24.0
+Services: [ 'Beard Trim', 'Haircut' ]
+Appointment date: 2026-12-28
+Preflight passed.
+Starting 50 concurrent users...
+┌─────────────────────┬──────────────┐
+│ (index)             │ Values       │
+├─────────────────────┼──────────────┤
+│ Test ID             │ 'NFR3-T01'   │
+│ Test date           │ '2026-12-28' │
+│ Concurrent users    │ 50           │
+│ Requests per user   │ 20           │
+│ Total requests      │ 1000         │
+│ Successful requests │ 1000         │
+│ Failed requests     │ 0            │
+│ Minimum (ms)        │ '6.93'       │
+│ Average (ms)        │ '20.08'      │
+│ Median (ms)         │ '18.02'      │
+│ P95 (ms)            │ '38.99'      │
+│ Maximum (ms)        │ '60.16'      │
+│ Within 1000 ms      │ 1000         │
+│ Within target (%)   │ '100.00'     │
+│ Total duration (s)  │ '0.41'       │
+│ Requests per second │ '2417.40'    │
+│ NFR3 result         │ 'PASS'       │
+└─────────────────────┴──────────────┘
+Booked #67
+Cancelled #67
+Admin Users and All bookings verified
+PASS tests/integration/auth.test.ts
+PASS tests/integration/bookings.test.ts
+PASS tests/unit/authService.test.ts
+PASS tests/unit/notifications.test.ts
+PASS tests/integration/staff.test.ts
+PASS tests/integration/availability.test.ts
+PASS tests/integration/security.test.ts
+PASS tests/unit/authMiddleware.test.ts
+PASS tests/integration/services.test.ts
+PASS tests/integration/health.test.ts
+PASS tests/unit/serviceService.test.ts
+PASS tests/integration/notificationPatterns.test.ts
+PASS tests/unit/bookingStatus.test.ts
+Test Suites: 13 passed, 13 total
+Tests:       173 passed, 173 total
+Time:        2.889 s, estimated 3 s
+PASS tests/integration/staffNotifications.database.test.ts
+PASS tests/integration/services.database.test.ts
+PASS tests/integration/staff.database.test.ts
+Test Suites: 3 passed, 3 total
+Tests:       29 passed, 29 total
+Time:        1.312 s

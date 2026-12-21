@@ -1,5 +1,10 @@
 # QuickBook - Service Booking Platform
 
+[M2 feedback, live database tests, SMTP demo and programming styles](docs/M2-feedback.md) · [M3 team walkthrough](docs/M3-release.md)
+Current release verification covers 202 distinct backend tests with PostgreSQL (173 standard plus 29 dedicated database cases). See [both live commands](docs/M2-feedback.md) and [the run summaries](docs/evidence/M3-live-tests.txt).
+
+
+
 ## Project Overview
 
 QuickBook is a web-based appointment booking platform for barber shops and salons.
@@ -48,7 +53,7 @@ Milestone 3 — Final delivery
 
 ### Backend regression
 
-On 21 December 2026, the isolated backend run passed both TypeScript checks, the build and 192 tests in 15 suites (168 standard and 24 dedicated database cases). [Latest local run](docs/evidence/M3-patterns-regression.txt) · [Earlier 172-test baseline](docs/evidence/M3-regression.txt). This local run used Node 24 and PostgreSQL 19. Browser checks and performance runs are counted separately.
+See the [release checklist and team walkthrough](docs/M3-release.md) for final checks. Before the bonuses, the isolated backend run passed both TypeScript checks, the build and 192 tests in 15 suites (168 standard and 24 dedicated database cases). [Pre-bonus run](docs/evidence/M3-patterns-regression.txt) · [Earlier 172-test baseline](docs/evidence/M3-regression.txt). This local run used Node 24 and PostgreSQL 19. Browser checks and performance runs are counted separately.
 
 From backend, install with `npm ci`. Follow Testing section 4 to create an isolated quickbook_test database and .env.test. Set both QUICKBOOK_BOOKINGS_TEST_DATABASE_URL and QUICKBOOK_STAFF_TEST_DATABASE_URL to a disposable database where the role can create schemas. Never use shared development data. With RUN_DB_TESTS unset, execute
 
@@ -187,7 +192,7 @@ The script provides development data for FR2 and FR3:
 - Eight appointment slots across different services and dates.
 - Four booking records covering PENDING, CONFIRMED, COMPLETED and CANCELLED statuses.
 
-The scripts are designed to prevent duplicate seed records during repeated sequential execution in a controlled development database.
+On a fresh database the script prints **demo_berlin_date**, seven Berlin calendar days from seeding. Select this day for Haircut (09:00, 11:00 and 11:30) or Beard Trim (12:00). The completed example is yesterday. Existing overlapping slots are skipped. Repeating the seed on the same day preserves existing bookings. On a later day it can add a new set of examples. Use a disposable development database only.
 
 ### 6. Start the backend
 
@@ -832,10 +837,10 @@ npm start
 In a separate terminal, from the backend directory:
 
 ```bash
-node tests/performance/availability-load.mjs 2027-01-15
+node tests/performance/availability-load.mjs
 ```
 
-Use a future Berlin date with at least one free slot for every active service in an isolated database. See [M3 conditions and results](docs/NFR3-performance.md).
+On the day you seed, the default is the printed demo date. Later, pass the printed date as YYYY-MM-DD while it is still in the future. Use a future Berlin date with at least one free slot for every active service in an isolated database. See [M3 conditions and results](docs/NFR3-performance.md).
 
 See the [performance report](backend/tests/performance/README.md) for test conditions, complete results and limitations.
 

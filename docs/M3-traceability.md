@@ -24,6 +24,6 @@ The four stories below follow the M1 scope. Test paths are relative to [backend/
 
 ## Evidence and scope
 
-[TC-01–08](FR2-FR3-manual-tests.md) distinguishes the recorded manual observations from the isolated automated replay. [TC-05 rebooking](evidence/TC-05-2b.png) shows the occupied slot hidden. The older decision table's pending note predates this replay. Browser and load evidence are separate from Jest.
+[TC-01–08](FR2-FR3-manual-tests.md) distinguishes the recorded manual observations from the isolated automated replay. [TC-05 rebooking](evidence/TC-05-2b.png) shows the occupied slot hidden. Browser and load evidence are separate from Jest.
 
 [Local regression log](evidence/M3-regression.txt) covers the 13 known backend suites on 21 December 2026. ChatGPT assembled the isolated environment and assisted with execution, mapping and workflow configuration. Repeat after further merges.
