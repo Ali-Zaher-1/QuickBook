@@ -42,7 +42,25 @@ Layered Monolithic Architecture
 
 ## Current Milestone
 
-Milestone 2 - Beta Development
+Milestone 3 — Final delivery
+
+[Story and test matrix](docs/M3-traceability.md) · [Browser and API evidence](docs/FR2-FR3-manual-tests.md) · [Performance](docs/NFR3-performance.md)
+
+### Backend regression
+
+On 21 December 2026, the isolated backend run passed both TypeScript checks, the build and 172 tests in 13 suites (148 standard and 24 dedicated database cases). [Run summary](docs/evidence/M3-regression.txt). This local run used Node 24 and PostgreSQL 19. Browser checks and performance runs are counted separately.
+
+From backend, install with `npm ci`. Follow Testing section 4 to create an isolated quickbook_test database and .env.test. Set both QUICKBOOK_BOOKINGS_TEST_DATABASE_URL and QUICKBOOK_STAFF_TEST_DATABASE_URL to a disposable database where the role can create schemas. Never use shared development data. With RUN_DB_TESTS unset, execute
+
+```bash
+npm run typecheck
+npm run test:typecheck
+npm run build
+npm test
+npm run test:db
+```
+
+The first Jest command includes the booking journey when its URL is set. The second selects only database files. Missing URLs can skip coverage. [GitHub Actions](.github/workflows/quickbook-backend.yml) provides both URLs and a temporary PostgreSQL 17 service for pull requests to develop and main.
 
 ## Prerequisites
 
@@ -706,6 +724,7 @@ All Services and Availability functional tests are related to user story US01.
 | FR3-T08 | FR3, NFR5 | Missing date rejected |
 | FR3-T09 | FR3, NFR5 | Consistent server error |
 | FR3-T10 | FR3, NFR5 | Valid service ID boundaries accepted |
+| FR3-T11 | FR3, NFR5 | Valid year boundaries and leap day |
 | UNIT-FR2-01 | FR2 | Service record to DTO conversion |
 | UNIT-FR3-01 | FR3 | Nonexistent service rejected before slot query |
 | UNIT-FR3-02 | FR3 | Inactive service rejected before slot query |
@@ -718,27 +737,22 @@ All Services and Availability functional tests are related to user story US01.
 | DB-FR3-04 | FR3 | Future cancelled slots included |
 | DB-FR3-05 | FR3 | Past slots excluded |
 | DB-FR3-06 | FR3 | Chronological slot ordering |
+| DB-FR3-07 | FR3 | Rebooked slot remains hidden |
 | NFR3-T01 | NFR3, FR3 | Availability response time under concurrent load |
 
 #### Test Files and Execution Results
 
-Services and Availability testing checkpoint after the year-zero correction:
+M3 services and availability results:
 
 | Test File | Test Type | Passed |
 |-----------|-----------|--------|
 | `backend/tests/integration/services.test.ts` | HTTP integration with mocked database | 4/4 |
-| `backend/tests/integration/availability.test.ts` | HTTP integration with mocked database | 19/19 |
+| `backend/tests/integration/availability.test.ts` | HTTP integration with mocked database | 23/23 |
 | `backend/tests/unit/serviceService.test.ts` | Isolated unit testing | 5/5 |
-| `backend/tests/integration/services.database.test.ts` | Real PostgreSQL integration | 7/7 |
-| Total | Automated functional tests | 35/35 |
+| `backend/tests/integration/services.database.test.ts` | Real PostgreSQL integration | 8/8 |
+| Total | Automated functional tests | 40/40 |
 
 Parameterized tests execute multiple input cases under the same test ID.
-
-At this checkpoint, the complete standard test suite passed 47 tests, and the separate PostgreSQL test suite passed seven tests.
-
-Both TypeScript checks and the backend build also passed.
-
-These counts describe the current testing checkpoint and may increase as other team modules are integrated.
 
 ### 6. TDD and Testing Techniques
 
@@ -776,10 +790,10 @@ npm start
 In a separate terminal, from the backend directory:
 
 ```bash
-node tests/performance/availability-load.mjs 2026-12-10
+node tests/performance/availability-load.mjs 2027-01-15
 ```
 
-Use a future appointment date with suitable development data if the original date has expired.
+Use a future Berlin date with at least one free slot for every active service in an isolated database. See [M3 conditions and results](docs/NFR3-performance.md).
 
 See the [performance report](backend/tests/performance/README.md) for test conditions, complete results and limitations.
 
@@ -830,7 +844,7 @@ The connection string was supplied through the `QUICKBOOK_BOOKINGS_TEST_DATABASE
 
 Database credentials are not committed to the repository.
 
-#### Final Regression Results
+#### Historical M2 regression results
 
 | Verification | Result |
 |---|---|
@@ -846,7 +860,7 @@ Database credentials are not committed to the repository.
 
 The booking integration suite is included in the standard suite and is not counted twice.
 
-The services and availability contribution contains 35 dedicated functional tests and one additional cross-module customer journey test.
+The services and availability contribution at M2 contained 35 dedicated functional tests and one additional cross-module customer journey test.
 
 #### Verification Scope
 
