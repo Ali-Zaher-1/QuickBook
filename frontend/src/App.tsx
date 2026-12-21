@@ -1,3 +1,7 @@
+import AdminOverview from "./admin/AdminOverview";
+import ServicesPage from "./services/ServicesPage";
+import MyBookingsPage from "./bookings/MyBookingsPage";
+import StaffDashboard from "./staff/StaffDashboard";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
@@ -19,16 +23,30 @@ interface AuthPage {
 
 const pagesByRole: Record<UserRole, AuthPage[]> = {
     CUSTOMER: [
-        { id: "home", label: "Customer Home", description: "Customer account overview." },
-        { id: "bookings", label: "My Bookings", description: "Your booking area is protected by your customer role." }
-    ],
+    {
+        id: "home",
+        label: "Customer Home",
+        description: "Customer account overview."
+    },
+    {
+        id: "services",
+        label: "Services",
+        description: "Browse services and available appointments."
+    },
+    {
+        id: "bookings",
+        label: "My Bookings",
+        description: "Your booking area is protected by your customer role."
+    }
+],
     STAFF: [
         { id: "home", label: "Staff Home", description: "Staff account overview." },
         { id: "schedule", label: "My Schedule", description: "Your schedule area is protected by your staff role." }
     ],
     ADMIN: [
         { id: "home", label: "Admin Home", description: "Administration overview." },
-        { id: "users", label: "User Management", description: "Administration tools are protected by your admin role." }
+        { id: "users", label: "Users", description: "View registered accounts." },
+        { id: "bookings", label: "All bookings", description: "Review appointments." }
     ]
 };
 
@@ -65,6 +83,7 @@ function App() {
     const [authState, setAuthState] = useState<"checking" | "signed-out" | "signed-in">("checking");
     const [loggedInUser, setLoggedInUser] = useState<AuthUser | null>(null);
     const [activePage, setActivePage] = useState("home");
+    const [confirmedBookingId, setConfirmedBookingId] = useState<number | null>(null);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loginError, setLoginError] = useState("");
@@ -168,8 +187,14 @@ function App() {
         localStorage.removeItem("quickbook_token");
         setLoggedInUser(null);
         setActivePage("home");
+        setConfirmedBookingId(null);
         setLoginError("");
         setAuthState("signed-out");
+    }
+
+    function handleBookingCreated(id: number) {
+        setConfirmedBookingId(id);
+        setActivePage("bookings");
     }
 
     const rolePages = loggedInUser ? pagesByRole[loggedInUser.role] : [];
@@ -205,15 +230,32 @@ function App() {
                                 key={page.id}
                                 aria-current={currentPage.id === page.id ? "page" : undefined}
                                 className={currentPage.id === page.id ? "active" : ""}
-                                onClick={() => setActivePage(page.id)}
+                                onClick={() => {
+                                    if (page.id !== currentPage.id) {
+                                        setConfirmedBookingId(null);
+                                        setActivePage(page.id);
+                                    }
+                                }}
                             >
                                 {page.label}
                             </button>
                         ))}
                     </nav>
                     <article className="protected-page">
-                        <h3>{currentPage.label}</h3>
-                        <p>{currentPage.description}</p>
+                        {loggedInUser.role === "CUSTOMER" && currentPage.id === "services" ? (
+                            <ServicesPage onBookingCreated={handleBookingCreated} />
+                        ) : loggedInUser.role === "CUSTOMER" && currentPage.id === "bookings" ? (
+                            <MyBookingsPage confirmedBookingId={confirmedBookingId} />
+                        ) : loggedInUser.role === "STAFF" && currentPage.id === "schedule" ? (
+                            <StaffDashboard />
+                        ) : loggedInUser.role === "ADMIN" && (currentPage.id === "users" || currentPage.id === "bookings") ? (
+                            <AdminOverview key={currentPage.id} resource={currentPage.id} />
+                        ) : (
+                            <>
+                                <h3>{currentPage.label}</h3>
+                                <p>{currentPage.description}</p>
+                            </>
+                        )}
                     </article>
                 </section>
             ) : (

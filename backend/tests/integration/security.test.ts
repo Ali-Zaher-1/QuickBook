@@ -34,6 +34,7 @@ const booking = {
     customer_id: 1,
     customer_name: "Customer",
     slot_id: 20,
+    service_id: 3,
     service_name: "Haircut",
     staff_id: 2,
     staff_name: "Staff",
@@ -56,7 +57,7 @@ describe("production authorization routes", () => {
             if (query.includes("WHERE b.customer_id = $1")) {
                 return { rows: [booking] };
             }
-            if (query.includes("WHERE slot.staff_id = $1")) {
+            if (query.includes("WHERE s.staff_id = $1")) {
                 return { rows: [booking] };
             }
             if (query.includes("WHERE b.id = $1")) {
@@ -79,7 +80,7 @@ describe("production authorization routes", () => {
             role: "CUSTOMER"
         }, secret, { expiresIn: -1 })]
     ])("returns 401 for a %s token", async (_kind, token) => {
-        const testRequest = request(app).get("/api/customer/bookings");
+        const testRequest = request(app).get("/api/bookings/me");
         const response = token
             ? await testRequest.set("Authorization", `Bearer ${token}`)
             : await testRequest;
@@ -92,7 +93,7 @@ describe("production authorization routes", () => {
     it("revokes a valid token when its account no longer exists", async () => {
         mockQuery.mockResolvedValue({ rows: [] });
         const response = await request(app)
-            .get("/api/customer/bookings")
+            .get("/api/bookings/me")
             .set("Authorization", `Bearer ${tokenFor(1)}`);
 
         expect(response.status).toBe(401);
@@ -111,14 +112,14 @@ describe("production authorization routes", () => {
 
     it("returns only bookings selected for the authenticated customer", async () => {
         const response = await request(app)
-            .get("/api/customer/bookings")
+            .get("/api/bookings/me")
             .set("Authorization", `Bearer ${tokenFor(1)}`);
 
         expect(response.status).toBe(200);
         expect(response.body.bookings).toHaveLength(1);
         expect(response.body.bookings[0]).toMatchObject({
             id: booking.id,
-            customerId: 1,
+            serviceId: 3,
             serviceName: "Haircut"
         });
         expect(mockQuery.mock.calls[1][0]).toContain("WHERE b.customer_id = $1");
@@ -149,7 +150,7 @@ describe("production authorization routes", () => {
             .set("Authorization", `Bearer ${tokenFor(2)}`);
 
         expect(response.status).toBe(200);
-        expect(mockQuery.mock.calls[1][0]).toContain("WHERE slot.staff_id = $1");
+        expect(mockQuery.mock.calls[1][0]).toContain("WHERE s.staff_id = $1");
         expect(mockQuery.mock.calls[1][1]).toEqual([2]);
     });
 
@@ -169,16 +170,16 @@ describe("production authorization routes", () => {
         expect(mockQuery.mock.calls[1][0]).toContain("FROM bookings b");
     });
 
-    it("validates booking IDs and uses the common request error shape", async () => {
+    it.each(["not-an-id", "0", "1.5", "2147483648"])("rejects invalid booking ID %s", async (id) => {
         const response = await request(app)
-            .get("/api/bookings/not-an-id")
+            .get(`/api/bookings/${id}`)
             .set("Authorization", `Bearer ${tokenFor(1)}`);
 
         expect(response.status).toBe(400);
         expect(response.body.error.code).toBe("INVALID_REQUEST");
     });
 
-    it("allows Admin user management without exposing password hashes", async () => {
+    it("allows Admin user listing without exposing password hashes", async () => {
         const response = await request(app)
             .get("/api/admin/users")
             .set("Authorization", `Bearer ${tokenFor(3)}`);

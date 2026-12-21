@@ -1,29 +1,39 @@
-export type BookingStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+import type { BookingStatus } from "./bookingStatus";
 
-export interface BookingRecord {
-    id: number;
-    customer_id: number;
-    customer_name: string;
-    slot_id: number;
-    service_name: string;
-    staff_id: number;
-    staff_name: string;
-    start_time: Date;
-    end_time: Date;
-    status: BookingStatus;
-    created_at: Date;
+export interface BookingSelection {
+    serviceId: number;
+    slotId: number;
 }
 
-export interface BookingDto {
+export interface Booking extends BookingSelection {
     id: number;
-    customerId: number;
-    customerName: string;
-    slotId: number;
     serviceName: string;
-    staffId: number;
-    staffName: string;
     startTime: Date;
     endTime: Date;
     status: BookingStatus;
     createdAt: Date;
+}
+
+export interface BookingChanged {
+    customerId: number;
+    booking: Booking;
+}
+
+export type CancellationResult =
+    | { outcome: "not_found" | "not_owner" | "invalid_status" }
+    | { outcome: "cancelled"; booking: Booking };
+
+export interface BookingDetails extends Booking {
+    customerId: number;
+    customerName: string;
+    staffId: number;
+    staffName: string;
+}
+
+export interface BookingStore {
+    findById(id: number): Promise<BookingDetails | null>;
+    findAll(): Promise<BookingDetails[]>;
+    create(customerId: number, selection: BookingSelection): Promise<Booking | null>;
+    findByCustomer(customerId: number): Promise<Booking[]>;
+    cancel(id: number, customerId: number, allowedStatuses: readonly BookingStatus[]): Promise<CancellationResult>;
 }

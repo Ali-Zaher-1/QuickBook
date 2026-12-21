@@ -6,7 +6,7 @@ import type { AuthClaims, AuthUser, UserRole } from "./types";
 import type { AuthRepository } from "./authRepository";
 
 const authClaimsSchema = z.object({
-    sub: z.number().int().positive(),
+    sub: z.number().int().positive().max(2147483647),
     name: z.string(),
     email: z.string().email(),
     role: z.enum(["CUSTOMER", "STAFF", "ADMIN"])

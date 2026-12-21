@@ -1,64 +1,52 @@
-import type { NextFunction, Request, Response } from "express";
+import { Router } from "express";
+import type { Request, RequestHandler } from "express";
 import { z } from "zod";
-import { validateParams } from "../common/validation";
+import { requireRole } from "../auth/authMiddleware";
+import { ApiError } from "../common/apiError";
+import { validateBody } from "../common/validation";
 import type { BookingService } from "./bookingService";
 
-const bookingIdSchema = z.object({
-    id: z.coerce.number().int().positive()
+const databaseId = z.number().int().min(1).max(2147483647);
+const bookingId = z.string().regex(/^\d+$/).transform(Number).pipe(databaseId);
+const bookingSelection = z.strictObject({
+    serviceId: databaseId,
+    slotId: databaseId
 });
 
-export class BookingController {
-    constructor(private readonly service: BookingService) {}
-
-    async getCustomerBookings(req: Request, res: Response, next: NextFunction): Promise<void> {
-        try {
-            const user = req.auth;
-            if (!user) {
-                next(new Error("Authentication middleware did not attach user claims"));
-                return;
-            }
-            const bookings = await this.service.getBookingsForCustomer(user.sub);
-            res.status(200).json({ bookings });
-        } catch (error) {
-            next(error);
-        }
+function getCustomerId(req: Request): number {
+    if (!req.auth) {
+        throw new ApiError(401, "UNAUTHENTICATED", "Authentication required");
     }
+    return req.auth.sub;
+}
 
-    async getStaffBookings(req: Request, res: Response, next: NextFunction): Promise<void> {
-        try {
-            const user = req.auth;
-            if (!user) {
-                next(new Error("Authentication middleware did not attach user claims"));
-                return;
-            }
-            const bookings = await this.service.getBookingsForStaff(user.sub);
-            res.status(200).json({ bookings });
-        } catch (error) {
-            next(error);
-        }
-    }
+export function createBookingRouter(service: BookingService, authenticate: RequestHandler): Router {
+    const router = Router();
+    router.use(authenticate);
+    const customer = requireRole("CUSTOMER");
 
-    async getAllBookings(_req: Request, res: Response, next: NextFunction): Promise<void> {
-        try {
-            const bookings = await this.service.getAllBookings();
-            res.status(200).json({ bookings });
-        } catch (error) {
-            next(error);
-        }
-    }
+    router.post("/", customer, async (req, res) => {
+        const selection = validateBody(bookingSelection, req.body);
+        const booking = await service.create(getCustomerId(req), selection);
+        res.status(201).json({ booking });
+    });
 
-    async getBooking(req: Request, res: Response, next: NextFunction): Promise<void> {
-        try {
-            const { id } = validateParams(bookingIdSchema, req.params);
-            const user = req.auth;
-            if (!user) {
-                next(new Error("Authentication middleware did not attach user claims"));
-                return;
-            }
-            const booking = await this.service.getBooking(id, user);
-            res.status(200).json({ booking });
-        } catch (error) {
-            next(error);
-        }
-    }
+    router.get("/me", customer, async (req, res) => {
+        const bookings = await service.getMyBookings(getCustomerId(req));
+        res.json({ bookings });
+    });
+
+    // Keep the literal /me route before the parameterized booking route.
+    router.get("/:id", requireRole("CUSTOMER", "STAFF", "ADMIN"), async (req, res) => {
+        if (!req.auth) throw new ApiError(401, "UNAUTHENTICATED", "Authentication required");
+        res.json({ booking: await service.getBooking(bookingId.parse(req.params.id), req.auth) });
+    });
+
+    router.patch("/:id/cancel", customer, async (req, res) => {
+        const id = bookingId.parse(req.params.id);
+        const booking = await service.cancel(id, getCustomerId(req));
+        res.json({ booking });
+    });
+
+    return router;
 }

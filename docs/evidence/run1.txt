@@ -1,0 +1,28 @@
+NFR3 Availability Load Test
+Executed at: 2026-12-21T15:08:26.812Z
+Node.js version: v24.24.0
+Services: [ 'Beard Trim', 'Haircut' ]
+Appointment date: 2027-01-15
+Preflight passed.
+Starting 50 concurrent users...
+┌─────────────────────┬──────────────┐
+│ (index)             │ Values       │
+├─────────────────────┼──────────────┤
+│ Test ID             │ 'NFR3-T01'   │
+│ Test date           │ '2027-01-15' │
+│ Concurrent users    │ 50           │
+│ Requests per user   │ 20           │
+│ Total requests      │ 1000         │
+│ Successful requests │ 1000         │
+│ Failed requests     │ 0            │
+│ Minimum (ms)        │ '1.54'       │
+│ Average (ms)        │ '30.18'      │
+│ Median (ms)         │ '25.69'      │
+│ P95 (ms)            │ '70.57'      │
+│ Maximum (ms)        │ '110.94'     │
+│ Within 1000 ms      │ 1000         │
+│ Within target (%)   │ '100.00'     │
+│ Total duration (s)  │ '0.63'       │
+│ Requests per second │ '1587.27'    │
+│ NFR3 result         │ 'PASS'       │
+└─────────────────────┴──────────────┘

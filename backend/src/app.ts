@@ -3,15 +3,19 @@ import pool from "./config/database";
 import { AuthController } from "./auth/authController";
 import { AuthRepository } from "./auth/authRepository";
 import { AuthService } from "./auth/authService";
+import { AdminController } from "./admin/adminController";
 import { requireAuth, requireRole } from "./auth/authMiddleware";
 import { ApiError, errorHandler } from "./common/apiError";
 import { ServiceRepository } from "./services/serviceRepository";
 import { ServiceService } from "./services/serviceService";
 import { ServiceController } from "./services/serviceController";
+import { createBookingRouter } from "./bookings/bookingController";
+import { publishBookingChanged } from "./bookings/bookingEvents";
 import { BookingRepository } from "./bookings/bookingRepository";
 import { BookingService } from "./bookings/bookingService";
-import { BookingController } from "./bookings/bookingController";
-import { AdminController } from "./admin/adminController";
+import { createStaffRouter } from "./staff/staffController";
+import { StaffRepository } from "./staff/staffRepository";
+import { StaffService } from "./staff/staffService";
 
 const app = express();
 
@@ -31,16 +35,12 @@ if (!jwtSecret) {
 const authRepository = new AuthRepository(pool);
 const authService = new AuthService(authRepository, jwtSecret ?? "");
 const authController = new AuthController(authService);
-const authenticate = requireAuth(jwtSecret ?? "", authRepository);
-const adminController = new AdminController(authRepository);
-const bookingRepository = new BookingRepository(pool);
-const bookingService = new BookingService(bookingRepository);
-const bookingController = new BookingController(bookingService);
 
 app.post("/api/auth/login", (req, res, next) => {
     void authController.login(req, res, next);
 });
 
+const authenticate = requireAuth(jwtSecret ?? "", authRepository);
 app.get("/api/auth/me", authenticate, (req, res, next) => {
     const auth = req.auth;
     if (!auth) {
@@ -67,46 +67,22 @@ app.get("/api/services", (req, res, next) => {
     void serviceController.getServices(req, res, next);
 });
 
-app.get(
-    "/api/customer/bookings",
-    authenticate,
-    requireRole("CUSTOMER"),
-    (req, res, next) => {
-        void bookingController.getCustomerBookings(req, res, next);
-    }
-);
-app.get(
-    "/api/staff/bookings",
-    authenticate,
-    requireRole("STAFF"),
-    (req, res, next) => {
-        void bookingController.getStaffBookings(req, res, next);
-    }
-);
-app.get(
-    "/api/admin/bookings",
-    authenticate,
-    requireRole("ADMIN"),
-    (req, res, next) => {
-        void bookingController.getAllBookings(req, res, next);
-    }
-);
-app.get(
-    "/api/admin/users",
-    authenticate,
-    requireRole("ADMIN"),
-    (req, res, next) => {
-        void adminController.getUsers(req, res, next);
-    }
-);
-app.get(
-    "/api/bookings/:id",
-    authenticate,
-    requireRole("CUSTOMER", "STAFF", "ADMIN"),
-    (req, res, next) => {
-        void bookingController.getBooking(req, res, next);
-    }
-);
+// FR3 - Availability
+app.get("/api/services/:id/slots", (req, res, next) => {
+    void serviceController.getAvailableSlots(req, res, next);
+});
+
+const bookingService = new BookingService(new BookingRepository(pool), publishBookingChanged);
+app.use("/api/bookings", createBookingRouter(bookingService, authenticate));
+
+const admin = new AdminController(authRepository);
+app.get("/api/admin/users", authenticate, requireRole("ADMIN"), admin.getUsers.bind(admin));
+app.get("/api/admin/bookings", authenticate, requireRole("ADMIN"), async (_req, res) => {
+    res.json({ bookings: await bookingService.getAllBookings() });
+});
+
+const staffService = new StaffService(new StaffRepository(pool), publishBookingChanged);
+app.use("/api/staff", createStaffRouter(staffService, authenticate));
 
 app.use((_req, _res, next) => {
     next(new ApiError(404, "NOT_FOUND", "API endpoint not found"));
